@@ -2,7 +2,7 @@
 // dreams an action inside the world model, and the same action is replayed in the interpreter. The figures are drawn
 // from data/dreamer.json, written by scripts/analysis/export_dreamer_data.py from the raw run files.
 import {$,el,svgNode,number} from './visualizations.js';
-import {background,colours,drawAgent,drawThoughtIcon,pixel} from './environment_animation.js?v=icons';
+import {colours,drawAgent,drawThoughtIcon,pixel} from './environment_animation.js?v=icons';
 import {planAction} from './environment_grid.js';
 import {COLORS,COLOR_NAMES} from './grid_operations.js';
 
@@ -73,98 +73,347 @@ function actionPhase(sim,start,applyAt){
  return {cells:p.figure.cells,highlight:e>.3&&e<.75,reach};
 }
 
-function drawDream(ctx,phase,sim,active){
- background(ctx);
- const twinkle=Math.floor(phase*2)%2;
- pixel(ctx,10,18,2,2,twinkle?colours.yellow:colours.muted);pixel(ctx,148,16,2,2,twinkle?colours.muted:colours.cyan);
- pixel(ctx,144,116,2,2,colours.muted);pixel(ctx,124,132,2,2,twinkle?colours.cyan:colours.muted);
- pixel(ctx,10,146,140,2,'#2a2730');
- const border=active?colours.cyan:'#4d89a6',fill='#141826';
- for(let y=2;y<=106;y+=3)for(let x=14;x<=154;x+=3){
-  if(!inCloud(x,y))continue;
-  const edge=!inCloud(x-3,y)||!inCloud(x+3,y)||!inCloud(x,y-3)||!inCloud(x,y+3);
-  pixel(ctx,x,y,3,3,edge?border:fill);
- }
- const bob=Math.sin(phase*2.2);
- drawPixelCircle(ctx,43,118+bob*.7,4,2,fill,border);drawPixelCircle(ctx,53,109-bob*.5,5,2,fill,border);drawPixelCircle(ctx,64,99+bob*.4,7,2,fill,border);
- // The world model: a small spinning world, scanning
- const wx=52,wy=55,wr=21,angle=phase*.44,scanY=wy-wr+((Math.floor(phase*24))%(wr*2));
- for(let y=-wr;y<wr;y+=3)for(let x=-wr;x<wr;x+=3){
+const DREAM_ECHOES=[
+ {rx:.44,ry:.16,cell:9,alpha:.13,speed:.18,cells:[[1,1,1],[1,0,1],[1,1,1]],col:colours.cyan},
+ {rx:.89,ry:.14,cell:8,alpha:.14,speed:.22,cells:[[0,2,0],[2,2,2],[0,2,0]],col:colours.yellow},
+ {rx:.36,ry:.82,cell:8,alpha:.12,speed:.15,cells:[[3,3,0],[0,3,3]],col:colours.pink},
+ {rx:.92,ry:.64,cell:9,alpha:.12,speed:.19,cells:[[4,0,4],[4,4,4]],col:colours.blue},
+];
+const STARS=Array.from({length:52},(_,i)=>({
+ x:((i*73.1+17)%100)/100,y:((i*41.7+11)%100)/100,
+ size:i%5===0?2.4:1.5,phase:i*.9,tint:i%4===0?colours.cyan:i%7===0?colours.yellow:'#6e6974',
+}));
+
+function drawScaledSleepingAgent(ctx,ax,ay,scale,phase){
+ ctx.save();
+ ctx.translate(Math.round(ax),Math.round(ay));
+ ctx.scale(scale,scale);
+ const breathe=Math.sin(phase*2.0)>0?1:0;
+ // Floor line under sleeping agent
+ pixel(ctx,-16,18,56,1.5,'rgba(127,219,255,.18)');
+ pixel(ctx,1,17,21,2,'rgba(0,0,0,.45)');
+ // Body
+ pixel(ctx,10,-3+breathe,3,3,colours.yellow);
+ pixel(ctx,0,breathe,22,15-breathe,colours.yellow);
+ pixel(ctx,3,3+breathe,16,8,'#242329');
+ pixel(ctx,5,7+breathe,4,1,'#5ec7eb');
+ pixel(ctx,13,7+breathe,4,1,'#5ec7eb');
+ pixel(ctx,2,15,6,3,colours.yellow);
+ pixel(ctx,14,15,6,3,colours.yellow);
+ // Rising Z's
+ const z1=(phase*.48)%1,z2=(phase*.48+.5)%1;
+ if(z1<.86){ctx.globalAlpha=1-z1*.9;drawPixelZ(ctx,14+Math.sin(z1*5)*1.5,-7-z1*16,1,colours.cyan);}
+ if(z2<.84){ctx.globalAlpha=1-z2*.9;drawPixelZ(ctx,6+Math.sin(z2*5)*1.5,-10-z2*19,2,colours.yellow);}
+ ctx.restore();
+}
+
+function drawSpinningDreamWorld(ctx,wx,wy,wr,phase){
+ // Soft cyan holographic glow
+ const glow=ctx.createRadialGradient(wx,wy,wr*.3,wx,wy,wr*1.55);
+ glow.addColorStop(0,'rgba(127,219,255,.16)');
+ glow.addColorStop(1,'rgba(127,219,255,0)');
+ ctx.fillStyle=glow;
+ ctx.beginPath();ctx.arc(wx,wy,wr*1.55,0,Math.PI*2);ctx.fill();
+ const step=Math.max(3,Math.round(wr/14));
+ const angle=phase*.42,scanY=wy-wr+((Math.floor(phase*34))%(wr*2));
+ for(let y=-wr;y<wr;y+=step)for(let x=-wr;x<wr;x+=step){
   const nx=x/wr,ny=y/wr,rr=nx*nx+ny*ny;if(rr>=1)continue;
   const longitude=((Math.atan2(nx,Math.sqrt(1-rr))+angle+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
   const land=CONTINENTS.some(poly=>inside(longitude*180/Math.PI,Math.asin(-ny)*180/Math.PI,poly));
-  const shade=rr>.80||nx>.72;
+  const shade=rr>.78||nx>.68;
   let col=land?(shade?'#1a887e':'#39e084'):(shade?'#07436e':'#0b74bd');
-  if(Math.abs((wy+y)-scanY)<=1)col=land?'#7ef0ad':'#4ec5f0';
-  pixel(ctx,wx+x,wy+y,3,3,col);
+  if(Math.abs((wy+y)-scanY)<=step)col=land?'#8ef5b8':'#72d5ff';
+  pixel(ctx,wx+x,wy+y,step,step,col);
  }
- const pulse=Math.floor(phase*4)%3;
- pixel(ctx,76,54,2,2,pulse===0?colours.cyan:'#3b5869');pixel(ctx,80,54,2,2,pulse===1?colours.yellow:'#3b5869');
- // The dreamed grid and the small agent editing it
- const gx0=85,gy0=31,cell=6;
- pixel(ctx,gx0-2,gy0-2,cell*8+4,cell*8+4,'#3c4b5c');pixel(ctx,gx0-1,gy0-1,cell*8+2,cell*8+2,'#090b0d');
- for(let r=0;r<8;r++)for(let c=0;c<8;c++)pixel(ctx,gx0+c*cell,gy0+r*cell,cell-1,cell-1,GRID_COLOURS[sim.dream[r][c]]);
- const t=sim.timing(),a=actionPhase(sim,0,t.dreamAt);
- if(a?.highlight)for(const [x,y] of a.cells)pixel(ctx,gx0+x*cell,gy0+y*cell,cell-1,2,colours.yellow);
- const left=a?Math.min(...a.cells.map(([x])=>x)):0,top=a?Math.min(...a.cells.map(([,y])=>y)):0,reach=a?a.reach:0;
- const hx=gx0+2,hy=gy0+cell*8+3,mx=hx+(gx0+left*cell-6-hx)*reach,my=hy+(gy0+top*cell-1-hy)*reach;
- pixel(ctx,mx,my,8,7,colours.yellow);pixel(ctx,mx+1,my+1,6,4,'#242329');pixel(ctx,mx+2,my+2,1,1,colours.cyan);pixel(ctx,mx+5,my+2,1,1,colours.cyan);
- const stepLeg=Math.floor(phase*5)%2;pixel(ctx,mx+1,my+7,2,1+stepLeg,colours.yellow);pixel(ctx,mx+5,my+7,2,2-stepLeg,colours.yellow);
- // The sleeping agent and its z's
- const breathe=Math.sin(phase*2.1)>0?1:0,ax=16,ay=127+breathe;
- pixel(ctx,ax+2,145,20,2,'#1d1b22');pixel(ctx,ax+10,ay-3,3,3,colours.yellow);pixel(ctx,ax,ay,22,15-breathe,colours.yellow);
- pixel(ctx,ax+3,ay+3,16,8,'#242329');pixel(ctx,ax+5,ay+7,4,1,'#5ec7eb');pixel(ctx,ax+13,ay+7,4,1,'#5ec7eb');
- pixel(ctx,ax+2,143,6,3,colours.yellow);pixel(ctx,ax+14,143,6,3,colours.yellow);
- const z1=(phase*.55)%1,z2=(phase*.55+.5)%1;
- if(z1<.85)drawPixelZ(ctx,14+Math.sin(z1*5)*1.5,118-z1*14,1,z1<.55?colours.cyan:'#5c7d8e');
- if(z2<.82)drawPixelZ(ctx,8+Math.sin(z2*5)*1.5,114-z2*16,2,z2<.5?colours.yellow:'#8a7b32');
 }
 
-function drawReal(ctx,phase,sim){
- background(ctx);
- const idle=sim.mode!=='replay',gx0=32,gy0=14,cell=12;
- pixel(ctx,135,24,3,3,colours.muted);pixel(ctx,14,40,2,2,colours.cyan);pixel(ctx,142,96,2,2,colours.muted);
- pixel(ctx,10,146,140,2,'#2a2730');
- pixel(ctx,gx0-3,gy0-3,cell*8+6,cell*8+6,idle?'#2c2a30':'#5a5354');pixel(ctx,gx0-1,gy0-1,cell*8+2,cell*8+2,'#090b0d');
- for(let r=0;r<8;r++)for(let c=0;c<8;c++)pixel(ctx,gx0+c*cell,gy0+r*cell,cell-1,cell-1,GRID_COLOURS[sim.real[r][c]]);
- const t=sim.timing(),a=idle?null:actionPhase(sim,t.realStart,t.realAt);
- if(a?.highlight)for(const [x,y] of a.cells)pixel(ctx,gx0+x*cell,gy0+y*cell,cell-1,3,colours.yellow);
- const left=a?Math.min(...a.cells.map(([x])=>x)):0,top=a?Math.min(...a.cells.map(([,y])=>y)):0,reach=a?a.reach:0;
- const hx=gx0+6,hy=127,x=hx+(gx0+left*cell-13-hx)*reach,y=hy+(gy0+top*cell-2-hy)*reach;
- pixel(ctx,hx+1,144,12,2,'#1d1b22');
- drawAgent(ctx,x,y,idle?0:phase);
- if(idle){ctx.fillStyle='rgba(16,17,21,.62)';ctx.fillRect(0,0,160,160);}
+function drawDreamStage(ctx,W,H,phase,sim,active,mx,my){
+ // Base canvas fill
+ ctx.fillStyle='#0e0c0c';
+ ctx.fillRect(0,0,W,H);
+
+ const narrow=W<820;
+ const px=(mx-.5)*18,py=(my-.5)*12;
+
+ // Sleeping agent anchor (lower-left beneath title)
+ const agentScale=narrow?1.6:Math.max(1.9,Math.min(2.4,W/560));
+ const agentX=narrow?W*.08:Math.max(48,W*.09);
+ const agentY=narrow?H*.82:H*.72;
+ const rippleOriginX=agentX+11*agentScale;
+ const rippleOriginY=agentY+6*agentScale;
+
+ // 1. Expanding pixelated dream ripples radiating from the sleeping agent (Concept 4)
+ const maxR=Math.hypot(W,H)*.92;
+ const rippleCount=6;
+ for(let i=0;i<rippleCount;i++){
+  const u=((phase*.11+i/rippleCount)%1);
+  const r=48+u*maxR;
+  const alpha=(1-u)*(1-u)*(active?.36:.26);
+  if(alpha<.014)continue;
+  ctx.fillStyle=i%2===0?`rgba(127,219,255,${alpha.toFixed(3)})`:`rgba(255,220,0,${(alpha*.72).toFixed(3)})`;
+  const segs=Math.max(48,Math.floor(r/11));
+  const dot=u>.45?3:2;
+  for(let s=0;s<segs;s++){
+   const a=(s/segs)*Math.PI*2;
+   const rx=rippleOriginX+Math.cos(a)*r+px*.25;
+   const ry=rippleOriginY+Math.sin(a)*r*.78+py*.25;
+   if(rx<-6||rx>W+6||ry<-6||ry>H+6)continue;
+   ctx.fillRect(Math.round(rx/2)*2,Math.round(ry/2)*2,dot,dot);
+  }
+ }
+
+ // 2. Subtle starry night + floating translucent ARC grid echoes (Concept 4)
+ for(const st of STARS){
+  const tw=.35+.65*(.5+.5*Math.sin(phase*1.8+st.phase));
+  ctx.globalAlpha=tw*.55;
+  ctx.fillStyle=st.tint;
+  ctx.fillRect(Math.round(st.x*W+px*.2),Math.round(st.y*H+py*.2),st.size,st.size);
+ }
+ ctx.globalAlpha=1;
+
+ for(const e of DREAM_ECHOES){
+  const bob=Math.sin(phase*e.speed*4+e.rx*10)*8;
+  const ex=e.rx*W+px*.45,ey=e.ry*H+bob+py*.45;
+  ctx.globalAlpha=e.alpha;
+  for(let r=0;r<e.cells.length;r++)for(let c=0;c<e.cells[r].length;c++){
+   if(!e.cells[r][c])continue;
+   ctx.fillStyle=e.col;
+   ctx.fillRect(Math.round(ex+c*(e.cell+2)),Math.round(ey+r*(e.cell+2)),e.cell,e.cell);
+  }
+ }
+ ctx.globalAlpha=1;
+
+ // 3. Giant open borderless dream cloud on the right (Concept 1)
+ const replay=sim.mode==='replay';
+ const cloudW=narrow?Math.min(W*.88,360):Math.min(W*.48,540);
+ const cloudH=cloudW*.56;
+ const cloudCx=(narrow?W*.52:W*.70)+px*.7;
+ const cloudCy=(narrow?H*.57:(replay?H*.35:H*.46))+py*.7;
+ const sx=cloudW/164,sy=cloudH/110;
+
+ // Soft indigo aura behind the cloud
+ const aura=ctx.createRadialGradient(cloudCx,cloudCy,cloudH*.2,cloudCx,cloudCy,cloudW*.66);
+ aura.addColorStop(0,'rgba(24,42,68,.38)');
+ aura.addColorStop(.65,'rgba(16,24,40,.16)');
+ aura.addColorStop(1,'rgba(14,12,12,0)');
+ ctx.fillStyle=aura;
+ ctx.beginPath();ctx.arc(cloudCx,cloudCy,cloudW*.66,0,Math.PI*2);ctx.fill();
+
+ // Pixelated open cloud shape
+ const cStep=narrow?5:6;
+ const borderCol=active?colours.cyan:'rgba(104,196,232,.78)';
+ const cloudFill='rgba(17,22,36,.78)';
+ const inScaledCloud=(x,y)=>{
+  const lx=(x-cloudCx)/sx+84;
+  const ly=(y-cloudCy)/sy+54;
+  return inCloud(lx,ly);
+ };
+ const leftBound=Math.floor((cloudCx-cloudW*.56)/cStep)*cStep;
+ const rightBound=Math.ceil((cloudCx+cloudW*.56)/cStep)*cStep;
+ const topBound=Math.floor((cloudCy-cloudH*.58)/cStep)*cStep;
+ const botBound=Math.ceil((cloudCy+cloudH*.58)/cStep)*cStep;
+ for(let y=topBound;y<=botBound;y+=cStep)for(let x=leftBound;x<=rightBound;x+=cStep){
+  if(!inScaledCloud(x,y))continue;
+  const edge=!inScaledCloud(x-cStep,y)||!inScaledCloud(x+cStep,y)||!inScaledCloud(x,y-cStep)||!inScaledCloud(x,y+cStep);
+  ctx.fillStyle=edge?borderCol:cloudFill;
+  ctx.fillRect(x,y,cStep,cStep);
+ }
+
+ // 4. Ascending pixel thought-bubble trail from sleeping agent into dream cloud
+ const trailStart={x:agentX+22*agentScale,y:agentY-2};
+ const trailEnd={x:cloudCx-cloudW*.34,y:cloudCy+cloudH*.32};
+ const bubbles=[{t:.18,r:5},{t:.42,r:7},{t:.67,r:10},{t:.88,r:13}];
+ const bob=Math.sin(phase*2.1);
+ for(let i=0;i<bubbles.length;i++){
+  const b=bubbles[i];
+  const bx=trailStart.x+(trailEnd.x-trailStart.x)*b.t;
+  const by=trailStart.y+(trailEnd.y-trailStart.y)*b.t-Math.sin(b.t*Math.PI)*24+bob*(i%2===0?2.5:-2);
+  drawPixelCircle(ctx,bx,by,narrow?b.r*.75:b.r,3,cloudFill,borderCol);
+ }
+
+ // 5. Inside the dream cloud: spinning holographic pixel world + live dreamed 8x8 ARC grid
+ const worldR=Math.round(cloudH*.26);
+ const worldX=cloudCx-cloudW*.19;
+ const worldY=cloudCy-cloudH*.02;
+ drawSpinningDreamWorld(ctx,worldX,worldY,worldR,phase);
+
+ // Subtle label inside dream cloud
+ ctx.font='700 9.5px "Space Mono", monospace';
+ ctx.fillStyle='rgba(127,219,255,.72)';
+ ctx.textAlign='center';
+ ctx.fillText('WORLD MODEL',worldX,worldY+worldR+17);
+
+ // Pulsing signal dots between world and dreamed grid
+ const pulse=Math.floor(phase*4.5)%4;
+ const linkX0=worldX+worldR+12;
+ for(let i=0;i<3;i++){
+  ctx.fillStyle=pulse===i?colours.yellow:(pulse===(i+1)%4?colours.cyan:'rgba(127,219,255,.28)');
+  ctx.fillRect(Math.round(linkX0+i*10),Math.round(worldY-2),4,4);
+ }
+
+ // Dreamed 8x8 ARC grid inside the cloud
+ const dCell=Math.max(10,Math.floor((cloudH*.52)/8));
+ const dSize=dCell*8;
+ const dgx=Math.round(cloudCx+cloudW*.04);
+ const dgy=Math.round(cloudCy-dSize*.52);
+ ctx.fillStyle='rgba(9,11,14,.92)';
+ ctx.fillRect(dgx-4,dgy-4,dSize+8,dSize+8);
+ ctx.strokeStyle='rgba(127,219,255,.42)';
+ ctx.lineWidth=1.5;
+ ctx.strokeRect(dgx-4,dgy-4,dSize+8,dSize+8);
+ for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+  ctx.fillStyle=GRID_COLOURS[sim.dream[r][c]];
+  ctx.fillRect(dgx+c*dCell,dgy+r*dCell,dCell-1.5,dCell-1.5);
+ }
+ ctx.fillStyle='rgba(127,219,255,.72)';
+ ctx.fillText('DREAMED ROLLOUT',dgx+dSize/2,dgy+dSize+18);
+
+ // Dream action highlight + mini yellow dream-agent
+ const t=sim.timing(),da=actionPhase(sim,0,t.dreamAt);
+ if(da?.highlight){
+  for(const [x,y] of da.cells){
+   ctx.fillStyle=colours.yellow;
+   ctx.fillRect(dgx+x*dCell,dgy+y*dCell,dCell-1.5,3);
+  }
+ }
+ const dLeft=da?Math.min(...da.cells.map(([x])=>x)):0,dTop=da?Math.min(...da.cells.map(([,y])=>y)):0,dReach=da?da.reach:0;
+ const dhx=dgx-2,dhy=dgy+dSize+4;
+ const dmx=dhx+(dgx+dLeft*dCell-10-dhx)*dReach,dmy=dhy+(dgy+dTop*dCell-2-dhy)*dReach;
+ ctx.save();
+ ctx.translate(Math.round(dmx),Math.round(dmy));
+ ctx.scale(1.35,1.35);
+ pixel(ctx,0,0,8,7,colours.yellow);pixel(ctx,1,1,6,4,'#242329');
+ pixel(ctx,2,2,1,1,colours.cyan);pixel(ctx,5,2,1,1,colours.cyan);
+ const stepLeg=Math.floor(phase*5)%2;
+ pixel(ctx,1,7,2,1+stepLeg,colours.yellow);pixel(ctx,5,7,2,2-stepLeg,colours.yellow);
+ ctx.restore();
+
+ // 6. Borderless Reality replay grid + awake agent (when Replay in reality is active)
+ if(replay&&!narrow){
+  const rCell=Math.max(11,Math.min(14,Math.floor(H/56)));
+  const rSize=rCell*8;
+  const rgx=Math.round(W*.48+px*.5);
+  const rgy=Math.round(H*.61+py*.5);
+
+  // Subtle curved REPLAY connector arc from dreamed grid down to reality grid
+  const arcStartX=dgx+dSize*.35,arcStartY=dgy+dSize+22;
+  const arcEndX=rgx+rSize+12,arcEndY=rgy+rSize*.45;
+  ctx.save();
+  ctx.setLineDash([4,5]);
+  ctx.strokeStyle='rgba(255,220,0,.48)';
+  ctx.lineWidth=1.5;
+  ctx.beginPath();
+  ctx.moveTo(arcStartX,arcStartY);
+  ctx.quadraticCurveTo(arcStartX,arcEndY,arcEndX,arcEndY);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  // Arrowhead
+  ctx.fillStyle=colours.yellow;
+  ctx.beginPath();
+  ctx.moveTo(arcEndX-4,arcEndY);
+  ctx.lineTo(arcEndX+4,arcEndY-4);
+  ctx.lineTo(arcEndX+4,arcEndY+4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // Unboxed crisp reality grid
+  ctx.fillStyle='rgba(9,11,14,.92)';
+  ctx.fillRect(rgx-5,rgy-5,rSize+10,rSize+10);
+  ctx.strokeStyle='rgba(255,220,0,.38)';
+  ctx.lineWidth=1.5;
+  ctx.strokeRect(rgx-5,rgy-5,rSize+10,rSize+10);
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+   ctx.fillStyle=GRID_COLOURS[sim.real[r][c]];
+   ctx.fillRect(rgx+c*rCell,rgy+r*rCell,rCell-1.5,rCell-1.5);
+  }
+  const ra=actionPhase(sim,t.realStart,t.realAt);
+  if(ra?.highlight){
+   for(const [x,y] of ra.cells){
+    ctx.fillStyle=colours.yellow;
+    ctx.fillRect(rgx+x*rCell,rgy+y*rCell,rCell-1.5,3);
+   }
+  }
+  // Awake agent executing the replayed step
+  const rLeft=ra?Math.min(...ra.cells.map(([x])=>x)):0,rTop=ra?Math.min(...ra.cells.map(([,y])=>y)):0,rReach=ra?ra.reach:0;
+  const rhx=rgx-36,rhy=rgy+rSize-28;
+  const rx=rhx+(rgx+rLeft*rCell-22-rhx)*rReach,ry=rhy+(rgy+rTop*rCell-4-rhy)*rReach;
+  ctx.save();
+  ctx.translate(Math.round(rx),Math.round(ry));
+  ctx.scale(1.6,1.6);
+  drawAgent(ctx,0,0,phase);
+  ctx.restore();
+
+  // Caption & match indicator
+  ctx.font='700 9.5px "Space Mono", monospace';
+  ctx.textAlign='left';
+  ctx.fillStyle='#b7afa9';
+  ctx.fillText('REALITY · INTERPRETER',rgx-4,rgy-12);
+  if(sim.exact===true&&sim.plan?.realDone!==false){
+   ctx.fillStyle='#2ecc70';
+   ctx.textAlign='right';
+   ctx.fillText('✓ EXACT',rgx+rSize+4,rgy-12);
+  }
+ }
+
+ // 7. Draw the sleeping agent on top of ripples in the lower-left
+ drawScaledSleepingAgent(ctx,agentX+px*.35,agentY+py*.35,agentScale,phase);
 }
 
 function hero(){
  for(const canvas of document.querySelectorAll('.chapter-home canvas'))drawThoughtIcon(canvas.getContext('2d'));
- const dreamCanvas=$('hero-dream'),realCanvas=$('hero-real');
- if(!dreamCanvas||!realCanvas)return;
- const dreamCtx=dreamCanvas.getContext('2d'),realCtx=realCanvas.getContext('2d');
- const wrap=$('hero-art'),realCard=$('hero-real-card'),tag=$('hero-bridge-tag'),stepTag=$('hero-step'),check=$('hero-check'),realTag=$('hero-real-tag');
+ const stage=$('hero-stage-canvas');
+ if(!stage)return;
+ const ctx=stage.getContext('2d');
+ const wrap=$('hero-art'),readout=$('dr-hero-readout');
  const modeBtns=[...document.querySelectorAll('[data-hero-mode]')],pauseBtn=$('hero-pause');
  const sim=createSimulation();
- let paused=reduced.matches,hovering=false,phase=.4,prev=0;
+ let paused=reduced.matches,hovering=false,phase=.4,prev=0,mx=.5,my=.5,W=0,H=0;
  if(paused&&pauseBtn)pauseBtn.textContent='Resume';
- function render(){
-  drawDream(dreamCtx,phase,sim,hovering);drawReal(realCtx,phase,sim);
-  const replay=sim.mode==='replay';
-  tag.textContent=replay?'REPLAY':'DREAMING';
-  stepTag.textContent=`step ${Math.min(sim.step+1,HORIZON)} / ${HORIZON}`;
-  check.classList.toggle('is-on',replay&&sim.exact===true&&sim.plan?.realDone!==false);
-  realCard.classList.toggle('is-idle',!replay);realTag.textContent=replay?'INTERPRETER':'IDLE';
+
+ function resize(){
+  const rect=stage.getBoundingClientRect();
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  W=Math.max(320,Math.round(rect.width));
+  H=Math.max(320,Math.round(rect.height));
+  if(stage.width!==Math.round(W*dpr)||stage.height!==Math.round(H*dpr)){
+   stage.width=Math.round(W*dpr);stage.height=Math.round(H*dpr);
+  }
+  ctx.setTransform(dpr,0,0,dpr,0,0);
  }
+
+ function updateReadout(){
+  if(!readout)return;
+  const replay=sim.mode==='replay';
+  const stepNum=Math.min(sim.step+1,HORIZON);
+  const ok=replay&&sim.exact===true&&sim.plan?.realDone!==false;
+  readout.innerHTML=(replay?'REPLAY':'DREAMING')+` · <strong>step ${stepNum} / ${HORIZON}</strong>`+(ok?' · <span class="ok">✓ exact</span>':'');
+ }
+
+ function render(){
+  resize();
+  drawDreamStage(ctx,W,H,phase,sim,hovering,mx,my);
+  updateReadout();
+ }
+
  modeBtns.forEach(btn=>btn.addEventListener('click',()=>{
   sim.mode=btn.dataset.heroMode;sim.reset();
   modeBtns.forEach(b=>b.classList.toggle('is-active',b===btn));render();
  }));
  pauseBtn?.addEventListener('click',()=>{paused=!paused;pauseBtn.textContent=paused?'Resume':'Pause';});
  wrap?.addEventListener('mouseenter',()=>{hovering=true;});
- wrap?.addEventListener('mouseleave',()=>{hovering=false;});
+ wrap?.addEventListener('mouseleave',()=>{hovering=false;mx=.5;my=.5;});
+ wrap?.addEventListener('mousemove',e=>{
+  const r=wrap.getBoundingClientRect();
+  mx=(e.clientX-r.left)/Math.max(1,r.width);
+  my=(e.clientY-r.top)/Math.max(1,r.height);
+ });
+ window.addEventListener('resize',render);
+
  function tick(time){
-  if(time-prev>=50){
+  if(time-prev>=40){
    const dt=prev?Math.min((time-prev)/1000,.1):0;prev=time;
-   if(!paused){const speed=hovering?2.2:1;phase+=dt*speed;sim.advance(dt*speed);}
+   if(!paused){const speed=hovering?1.8:1;phase+=dt*speed;sim.advance(dt*speed);}
    render();
   }
   requestAnimationFrame(tick);

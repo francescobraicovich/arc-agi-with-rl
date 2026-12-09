@@ -54,86 +54,224 @@ const CONTINENTS=[
 function insidePoly(lon,lat,poly){let res=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [xi,yi]=poly[i],[xj,yj]=poly[j];if((yi>lat)!==(yj>lat)&&lon<(xj-xi)*(lat-yi)/(yj-yi)+xi)res=!res;}return res;}
 function cellHash(a,b,c){const v=Math.sin(a*12.9898+b*78.233+c*37.719)*43758.5453;return v-Math.floor(v);}
 
-function drawSpinningWorld(ctx,phase,mode,horizon){
- background(ctx);
- const cx=80,cy=80,radius=58,angle=phase*.36+(mode==='pred'?(horizon===50?1.35:.42):0);
- pixel(ctx,16,22,3,3,colours.muted);pixel(ctx,140,34,3,3,mode==='pred'?colours.cyan:colours.yellow);
- pixel(ctx,22,132,2,2,colours.cyan);pixel(ctx,136,128,3,3,colours.muted);
+function drawGlobeAt(ctx,cx,cy,radius,step,angle,mode,horizon,phase){
+ // Soft atmospheric glow
+ const grad=ctx.createRadialGradient(cx,cy,radius*.45,cx,cy,radius*1.32);
+ if(mode==='true'){
+  grad.addColorStop(0,'rgba(0,116,217,0.16)');
+  grad.addColorStop(1,'rgba(0,116,217,0)');
+ }else{
+  grad.addColorStop(0,horizon===50?'rgba(255,220,0,0.20)':'rgba(127,219,255,0.22)');
+  grad.addColorStop(1,'rgba(127,219,255,0)');
+ }
+ ctx.fillStyle=grad;
+ ctx.beginPath();ctx.arc(cx,cy,radius*1.32,0,Math.PI*2);ctx.fill();
+
  const tick=Math.floor(phase*2.5);
- for(let y=-radius;y<radius;y+=4)for(let x=-radius;x<radius;x+=4){
+ const scanY=cy-radius+((Math.floor(phase*55))%(radius*2));
+ for(let y=-radius;y<radius;y+=step)for(let x=-radius;x<radius;x+=step){
   const nx=x/radius,ny=y/radius,rr=nx*nx+ny*ny;if(rr>=1)continue;
   const longitude=((Math.atan2(nx,Math.sqrt(1-rr))+angle+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
   const latitude=Math.asin(-ny)*180/Math.PI,lon=longitude*180/Math.PI;
   const land=CONTINENTS.some(poly=>insidePoly(lon,latitude,poly));
   const shade=rr>.80||nx>.72;
-  let col;
+  let col,alpha=1;
   if(mode==='true'){
    col=land?(shade?'#177d74':colours.green):(shade?'#064075':colours.blue);
   }else{
-   // Predicted world: crisp reconstruction with subtle holographic tint; 50-step mode adds compounding edge drift
-   const scan=((y+radius)/4)%2===0;
-   const h=cellHash(Math.round(lon/8),Math.round(latitude/8),horizon===50?tick:0);
-   if(horizon===50&&h>.88){
-    col=h>.95?colours.yellow:(h>.92?colours.orange:(land?'#0a4b68':'#39d696'));
-   }else if(horizon===1&&h>.988&&land){
+   const scan=((y+radius)/step)%2===0;
+   const h=cellHash(Math.round(lon/9),Math.round(latitude/9),horizon===50?tick:0);
+   alpha=scan?.88:.72;
+   if(horizon===50&&h>.86){
+    col=h>.94?colours.yellow:(h>.90?colours.orange:(land?'#0a4b68':'#39d696'));
+    alpha=.95;
+   }else if(horizon===1&&h>.99&&land){
     col=colours.yellow;
    }else if(land){
-    col=shade?'#1d877f':(scan?'#3bd884':'#2ecc70');
+    col=shade?'#1d877f':(scan?'#4ae895':'#2ecc70');
    }else{
-    col=shade?'#073d57':(scan?'#0c6aa0':'#085b8a');
+    col=shade?'#073d57':(scan?'#1482bd':'#0a6194');
    }
   }
-  pixel(ctx,cx+x,cy+y,4,4,col);
+  ctx.globalAlpha=alpha;
+  ctx.fillStyle=col;
+  ctx.fillRect(Math.round(cx+x),Math.round(cy+y),step-1,step-1);
  }
- // Subtle predicted-world scan ring
+ ctx.globalAlpha=1;
  if(mode==='pred'){
-  const sy=22+((Math.floor(phase*32))%116);
-  ctx.fillStyle=horizon===50?'rgba(255,220,0,0.14)':'rgba(127,219,255,0.13)';
-  ctx.fillRect(20,sy,120,2);
+  ctx.fillStyle=horizon===50?'rgba(255,220,0,0.28)':'rgba(127,219,255,0.28)';
+  ctx.fillRect(Math.round(cx-radius),Math.round(scanY),Math.round(radius*2),2);
  }
 }
 
 function hero(){
  for(const canvas of document.querySelectorAll('.chapter-home canvas'))drawGlobeIcon(canvas.getContext('2d'));
- const trueCanvas=$('hero-world-true'),predCanvas=$('hero-world-pred');
- if(!trueCanvas||!predCanvas)return;
- const trueCtx=trueCanvas.getContext('2d'),predCtx=predCanvas.getContext('2d');
- const wrap=$('hero-art'),predCard=$('hero-pred-card'),stepTag=$('hero-step-tag'),predHorizon=$('hero-pred-horizon');
+ const heroEl=$('hero-art'),canvas=$('hero-stage-canvas');
+ if(!heroEl||!canvas)return;
+ const ctx=canvas.getContext('2d');
+ const readout=$('wm-hero-readout');
  const horizonBtns=[...document.querySelectorAll('[data-horizon]')],pauseBtn=$('hero-world-pause');
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  let horizon=1,paused=reduced.matches,hovering=false,phase=.4,prev=0;
+ let sepCurrent=0,sepTarget=0,pointerX=0,pointerY=0,smoothX=0,smoothY=0;
  if(paused&&pauseBtn)pauseBtn.textContent='Resume';
 
- function renderFrame(){
-  drawSpinningWorld(trueCtx,phase,'true',horizon);
-  drawSpinningWorld(predCtx,phase,'pred',horizon);
+ // Pre-seeded stars & uphill latent-gradient particles
+ const stars=Array.from({length:48},(_,i)=>({
+  rx:cellHash(i,1,7),ry:cellHash(i,2,13),s:i%5===0?3:2,col:i%7===0?colours.yellow:(i%4===0?colours.cyan:'#4b464a'),
+ }));
+ const particles=Array.from({length:22},(_,i)=>({
+  t:cellHash(i,3,19),speed:.08+cellHash(i,4,23)*.12,peak:i%2,ang:cellHash(i,5,29)*Math.PI*2,
+ }));
+ const driftSparks=Array.from({length:26},(_,i)=>({
+  t:cellHash(i,8,31),yOff:(cellHash(i,9,37)-.5)*1.7,speed:.35+cellHash(i,10,41)*.5,col:i%3===0?colours.orange:colours.yellow,
+ }));
+
+ let W=1280,H=720,dpr=1;
+ function resize(){
+  const rect=heroEl.getBoundingClientRect();
+  W=Math.max(320,rect.width);H=Math.max(420,rect.height);
+  dpr=Math.min(2,window.devicePixelRatio||1);
+  canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
  }
+ resize();
+ window.addEventListener('resize',resize);
+
  function setHorizon(h){
   horizon=h;
-  const label=`t + ${h}`;
-  if(stepTag)stepTag.textContent=label;
-  if(predHorizon)predHorizon.textContent=label;
-  if(predCard)predCard.classList.toggle('is-drift',h===50);
+  sepTarget=h===50?1:0;
+  if(readout){
+   readout.innerHTML=h===50
+    ?'PREDICTION HORIZON <strong>t + 50</strong> · COMPOUNDING DRIFT'
+    :'PREDICTION HORIZON <strong>t + 1</strong> · NEAR-EXACT';
+  }
   horizonBtns.forEach(b=>b.classList.toggle('is-active',+b.dataset.horizon===h));
-  renderFrame();
  }
  horizonBtns.forEach(b=>b.addEventListener('click',()=>setHorizon(+b.dataset.horizon)));
  pauseBtn?.addEventListener('click',()=>{
   paused=!paused;
   pauseBtn.textContent=paused?'Resume':'Pause';
  });
- wrap?.addEventListener('mouseenter',()=>{hovering=true;});
- wrap?.addEventListener('mouseleave',()=>{hovering=false;});
+ heroEl.addEventListener('pointermove',e=>{
+  const rect=heroEl.getBoundingClientRect();
+  pointerX=(e.clientX-rect.left)/Math.max(1,rect.width)-.5;
+  pointerY=(e.clientY-rect.top)/Math.max(1,rect.height)-.5;
+  hovering=true;
+ });
+ heroEl.addEventListener('pointerleave',()=>{pointerX=0;pointerY=0;hovering=false;});
+
+ function render(){
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#0e0c0c';
+  ctx.fillRect(0,0,W,H);
+
+  const narrow=W<820;
+  const rMain=narrow?Math.min(68,W*.17):Math.min(108,Math.max(78,Math.min(W*.088,H*.165)));
+  const rPred=Math.round(rMain*.88);
+  const trueCx=narrow?W*.34:W*.57+smoothX*12;
+  const trueCy=narrow?H*.55:H*.44+smoothY*10;
+  const baseGap=narrow?rMain*1.85:rMain*2.14;
+  const predCx=trueCx+baseGap+sepCurrent*(narrow?20:44);
+  const predCy=trueCy-(narrow?8:12)+Math.sin(phase*.8)*4;
+
+  // 1. Topographic latent action-space contour field spanning the entire hero
+  const peaks=[
+   {x:predCx,y:predCy,col:'rgba(255,220,0,'},
+   {x:W*.34,y:H*.76,col:'rgba(127,219,255,'},
+  ];
+  for(const pk of peaks){
+   for(let k=1;k<=7;k++){
+    const rx=k*(narrow?44:74)+Math.sin(phase*.45+k)*5;
+    const ry=rx*.56;
+    ctx.strokeStyle=`${pk.col}${(0.15-k*0.016).toFixed(3)})`;
+    ctx.lineWidth=1;
+    ctx.beginPath();
+    ctx.ellipse(pk.x,pk.y,rx,ry,-.18,0,Math.PI*2);
+    ctx.stroke();
+   }
+  }
+
+  // Uphill gradient particles drifting across the latent contours
+  for(const pt of particles){
+   const pk=peaks[pt.peak];
+   const dist=(1-pt.t)*(narrow?180:320);
+   const px=pk.x+Math.cos(pt.ang)*dist*1.35;
+   const py=pk.y+Math.sin(pt.ang)*dist*.76;
+   const a=Math.sin(pt.t*Math.PI)*.65;
+   ctx.fillStyle=pt.peak===0?`rgba(255,220,0,${a.toFixed(2)})`:`rgba(127,219,255,${a.toFixed(2)})`;
+   ctx.fillRect(Math.round(px),Math.round(py),3,3);
+  }
+
+  // Subtle deep-space pixel stars
+  for(const st of stars){
+   ctx.fillStyle=st.col;
+   ctx.globalAlpha=.32+.22*Math.sin(phase*1.6+st.rx*10);
+   ctx.fillRect(Math.round(st.rx*W),Math.round(st.ry*H),st.s,st.s);
+  }
+  ctx.globalAlpha=1;
+
+  // 2. Draw Predicted Twin (slightly behind in depth) then True World
+  const pxStep=narrow?5:6;
+  const baseAngle=phase*.32;
+  const predAngle=baseAngle+(horizon===50?1.35:.42);
+
+  // Trailing drift particles peeling off Predicted Twin in 50-step mode
+  if(sepCurrent>.05){
+   for(const sp of driftSparks){
+    const dx=sp.t*(rPred*1.15);
+    const sx=predCx+rPred*.65+dx;
+    const sy=predCy+sp.yOff*rPred*.7+Math.sin(phase*3+sp.t*8)*4;
+    ctx.globalAlpha=(1-sp.t)*sepCurrent*.85;
+    ctx.fillStyle=sp.col;
+    ctx.fillRect(Math.round(sx),Math.round(sy),pxStep-1,pxStep-1);
+   }
+   ctx.globalAlpha=1;
+  }
+
+  drawGlobeAt(ctx,predCx,predCy,rPred,pxStep,predAngle,'pred',horizon,phase);
+  drawGlobeAt(ctx,trueCx,trueCy,rMain,pxStep,baseAngle,'true',horizon,phase);
+
+  // 3. Curved orbital arc & label clearly arched above both globes
+  const midX=(trueCx+predCx)/2,arcPeakY=Math.min(trueCy-rMain,predCy-rPred)-54;
+  ctx.strokeStyle=horizon===50?'rgba(255,220,0,0.52)':'rgba(127,219,255,0.52)';
+  ctx.lineWidth=1.4;
+  ctx.setLineDash([4,5]);
+  ctx.beginPath();
+  ctx.moveTo(trueCx+rMain*.18,trueCy-rMain-10);
+  ctx.quadraticCurveTo(midX,arcPeakY,predCx-rPred*.18,predCy-rPred-10);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle=horizon===50?colours.yellow:colours.cyan;
+  ctx.font='700 10px "Space Mono", monospace';
+  ctx.textAlign='center';
+  ctx.fillText(`WORLD MODEL → t + ${horizon}`,midX,arcPeakY+12);
+
+  // Minimal borderless floating labels underneath each unboxed globe
+  ctx.font='10px "Space Mono", monospace';
+  ctx.textAlign='center';
+  ctx.fillStyle='#a8a09a';
+  ctx.fillText('TRUE WORLD · t',trueCx,trueCy+rMain+22);
+  ctx.fillStyle=horizon===50?colours.yellow:colours.cyan;
+  ctx.fillText(`PREDICTED · t + ${horizon}`,predCx,predCy+rPred+22);
+  ctx.textAlign='left';
+ }
 
  function tick(time){
-  if(time-prev>=50){
-   const dt=prev?Math.min((time-prev)/1000,.1):0;prev=time;
-   if(!paused)phase+=dt*(hovering?2.2:1);
-   renderFrame();
+  const dt=prev?Math.min((time-prev)/1000,.08):0;
+  prev=time;
+  if(!paused){
+   phase+=dt*(hovering?1.75:1);
+   for(const pt of particles){pt.t=(pt.t+dt*pt.speed)%1;}
+   for(const sp of driftSparks){sp.t=(sp.t+dt*sp.speed)%1;}
   }
+  sepCurrent+=(sepTarget-sepCurrent)*.1;
+  smoothX+=(pointerX-smoothX)*.08;
+  smoothY+=(pointerY-smoothY)*.08;
+  render();
   requestAnimationFrame(tick);
  }
- renderFrame();
+ render();
  requestAnimationFrame(tick);
 }
 
