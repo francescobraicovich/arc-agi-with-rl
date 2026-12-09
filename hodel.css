@@ -422,10 +422,24 @@
 }
 @media (prefers-reduced-motion: reduce) { .scroll-cue { animation: none; } }
 @media (max-width: 820px) {
-  .hero-inner { flex-direction: column; align-items: flex-start; justify-content: space-between; padding: 12px 24px; }
-  .hero-vignette { background: linear-gradient(180deg, rgba(14,12,12,.92) 0%, rgba(14,12,12,.7) 44%, rgba(14,12,12,.25) 75%, rgba(14,12,12,.85) 100%); }
-  .hero-hud { align-self: flex-start; align-items: flex-start; margin-top: auto; }
-  .environment-chapter .chapter-strip { width: calc(100% - 48px); }
+  .hero-inner { flex-direction: column; align-items: stretch; justify-content: space-between; gap: 16px; padding: 6px 20px 4px; }
+  .environment-chapter .hero-copy { max-width: none; }
+  .environment-chapter .hero h1 { font-size: clamp(32px, 8.8vw, 46px); margin: 0 0 10px; line-height: 1.1; }
+  .environment-chapter .hero .byline { font-size: 13px; margin-bottom: 4px; }
+  .environment-chapter .hero .byline-note { font-size: 11px; margin-bottom: 6px; }
+  .environment-chapter .hero .small { font-size: 12px; line-height: 1.45; }
+  .environment-chapter .hero-actions { margin-top: 12px; }
+  .environment-chapter .hero-actions .button { padding: 8px 12px; font-size: 11px; }
+  .hero-vignette {
+    background:
+      linear-gradient(180deg, rgba(14,12,12,.92) 0%, rgba(14,12,12,.68) 28%, rgba(14,12,12,0) 42%, rgba(14,12,12,0) 78%, rgba(14,12,12,.86) 100%);
+  }
+  .hero-hud { align-self: stretch; align-items: center; gap: 6px; margin-top: auto; margin-bottom: 2px; }
+  .hero-hud-readout { font-size: 9.5px; text-align: center; padding: 4px 9px; }
+  .hero-hud-controls { justify-content: center; flex-wrap: wrap; gap: 4px; }
+  .hero-hud-controls button { font-size: 10px; padding: 7px 10px; min-height: 34px; }
+  .environment-chapter .chapter-strip { width: calc(100% - 32px); margin-top: 10px; }
+  .environment-chapter .chapter-strip a { padding: 11px 6px; font-size: 11px; }
   .environment-chapter .chapter-brand { display: none; }
   .environment-chapter .header-sep { display: none; }
 }
@@ -551,12 +565,35 @@
   .rl-controls [data-pause-animation] { display: none; }
 }
 
-@media (max-width: 600px) {
-  .environment-chapter .site-header { height: 68px; padding: 0 18px; }
-  .environment-chapter .hero { min-height: calc(100svh - 68px); padding-top: 18px; padding-bottom: 52px; }
-  .environment-chapter .hero h1 { margin-bottom: 22px; }
-  .environment-chapter .hero-bottom { gap: 18px; }
-  .environment-chapter .chapter-strip { margin-top: 24px; }
+@media (max-width: 640px) {
+  .environment-chapter .site-header { height: 64px; padding: 0 14px; gap: 8px; }
+  .environment-chapter .chapter-home { gap: 6px; }
+  .environment-chapter .chapter-home canvas { width: 18px; height: 18px; }
+  .environment-chapter .chapter-home-label { font-size: 10.5px; }
+  .environment-chapter .chapter-nav { gap: 12px; flex-wrap: nowrap; }
+  .environment-chapter .chapter-nav .text-link { font-size: 10px; white-space: nowrap; }
+  .environment-chapter .hero { min-height: calc(100svh - 64px); padding-top: 10px; padding-bottom: 44px; }
+  #essay { --reading-width: min(720px, calc(100% - 28px)); }
+  .wolpertinger-diagram,
+  .hodel-graph-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 10px;
+  }
+  .wolpertinger-diagram svg { min-width: 580px; }
+  .hodel-graph-scroll svg { min-width: 520px; }
+  .wolpertinger-diagram::after,
+  .hodel-graph-scroll::after {
+    content: '← swipe diagram →';
+    display: block;
+    position: sticky;
+    left: 0;
+    margin-top: 8px;
+    font: 9.5px/1 var(--mono);
+    letter-spacing: .06em;
+    color: var(--muted);
+    text-align: center;
+  }
 }
 
 #essay .large-arrow { color: var(--muted); }

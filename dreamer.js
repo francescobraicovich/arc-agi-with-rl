@@ -127,18 +127,19 @@ function drawSpinningDreamWorld(ctx,wx,wy,wr,phase){
  }
 }
 
-function drawDreamStage(ctx,W,H,phase,sim,active,mx,my){
+function drawDreamStage(ctx,W,H,phase,sim,active,mx,my,bandTop,bandBottom){
  // Base canvas fill
  ctx.fillStyle='#0e0c0c';
  ctx.fillRect(0,0,W,H);
 
  const narrow=W<820;
+ const bandH=Math.max(150,bandBottom-bandTop);
  const px=(mx-.5)*18,py=(my-.5)*12;
 
- // Sleeping agent anchor (lower-left beneath title)
- const agentScale=narrow?1.6:Math.max(1.9,Math.min(2.4,W/560));
- const agentX=narrow?W*.08:Math.max(48,W*.09);
- const agentY=narrow?H*.82:H*.72;
+ // Sleeping agent anchor (lower-left beneath title on desktop; cleanly inside open band above HUD on mobile)
+ const agentScale=narrow?1.35:Math.max(1.9,Math.min(2.4,W/560));
+ const agentX=narrow?22:Math.max(48,W*.09);
+ const agentY=narrow?Math.round(bandBottom-30):H*.72;
  const rippleOriginX=agentX+11*agentScale;
  const rippleOriginY=agentY+6*agentScale;
 
@@ -185,10 +186,11 @@ function drawDreamStage(ctx,W,H,phase,sim,active,mx,my){
 
  // 3. Giant open borderless dream cloud on the right (Concept 1)
  const replay=sim.mode==='replay';
- const cloudW=narrow?Math.min(W*.88,360):Math.min(W*.48,540);
+ const maxNarrowCloudW=Math.min(W-34,(bandH-44)/.56);
+ const cloudW=narrow?Math.max(210,Math.min(340,maxNarrowCloudW)):Math.min(W*.48,540);
  const cloudH=cloudW*.56;
- const cloudCx=(narrow?W*.52:W*.70)+px*.7;
- const cloudCy=(narrow?H*.57:(replay?H*.35:H*.46))+py*.7;
+ const cloudCx=(narrow?W*.54:W*.70)+px*.7;
+ const cloudCy=(narrow?Math.round(bandTop+cloudH*.52+4):(replay?H*.35:H*.46))+py*.7;
  const sx=cloudW/164,sy=cloudH/110;
 
  // Soft indigo aura behind the cloud
@@ -232,30 +234,30 @@ function drawDreamStage(ctx,W,H,phase,sim,active,mx,my){
  }
 
  // 5. Inside the dream cloud: spinning holographic pixel world + live dreamed 8x8 ARC grid
- const worldR=Math.round(cloudH*.26);
+ const worldR=Math.round(cloudH*(narrow?.24:.26));
  const worldX=cloudCx-cloudW*.19;
- const worldY=cloudCy-cloudH*.02;
+ const worldY=cloudCy-cloudH*.03;
  drawSpinningDreamWorld(ctx,worldX,worldY,worldR,phase);
 
  // Subtle label inside dream cloud
- ctx.font='700 9.5px "Space Mono", monospace';
- ctx.fillStyle='rgba(127,219,255,.72)';
+ ctx.font=narrow?'700 8px "Space Mono", monospace':'700 9.5px "Space Mono", monospace';
+ ctx.fillStyle='rgba(127,219,255,.78)';
  ctx.textAlign='center';
- ctx.fillText('WORLD MODEL',worldX,worldY+worldR+17);
+ ctx.fillText('WORLD MODEL',worldX,worldY+worldR+(narrow?13:17));
 
  // Pulsing signal dots between world and dreamed grid
  const pulse=Math.floor(phase*4.5)%4;
- const linkX0=worldX+worldR+12;
+ const linkX0=worldX+worldR+(narrow?8:12);
  for(let i=0;i<3;i++){
   ctx.fillStyle=pulse===i?colours.yellow:(pulse===(i+1)%4?colours.cyan:'rgba(127,219,255,.28)');
-  ctx.fillRect(Math.round(linkX0+i*10),Math.round(worldY-2),4,4);
+  ctx.fillRect(Math.round(linkX0+i*(narrow?7:10)),Math.round(worldY-2),narrow?3:4,narrow?3:4);
  }
 
  // Dreamed 8x8 ARC grid inside the cloud
- const dCell=Math.max(10,Math.floor((cloudH*.52)/8));
+ const dCell=Math.max(narrow?7:10,Math.floor((cloudH*.48)/8));
  const dSize=dCell*8;
  const dgx=Math.round(cloudCx+cloudW*.04);
- const dgy=Math.round(cloudCy-dSize*.52);
+ const dgy=Math.round(cloudCy-dSize*.54);
  ctx.fillStyle='rgba(9,11,14,.92)';
  ctx.fillRect(dgx-4,dgy-4,dSize+8,dSize+8);
  ctx.strokeStyle='rgba(127,219,255,.42)';
@@ -265,8 +267,8 @@ function drawDreamStage(ctx,W,H,phase,sim,active,mx,my){
   ctx.fillStyle=GRID_COLOURS[sim.dream[r][c]];
   ctx.fillRect(dgx+c*dCell,dgy+r*dCell,dCell-1.5,dCell-1.5);
  }
- ctx.fillStyle='rgba(127,219,255,.72)';
- ctx.fillText('DREAMED ROLLOUT',dgx+dSize/2,dgy+dSize+18);
+ ctx.fillStyle='rgba(127,219,255,.78)';
+ ctx.fillText('DREAMED ROLLOUT',dgx+dSize/2,dgy+dSize+(narrow?13:18));
 
  // Dream action highlight + mini yellow dream-agent
  const t=sim.timing(),da=actionPhase(sim,0,t.dreamAt);
@@ -366,9 +368,10 @@ function hero(){
  if(!stage)return;
  const ctx=stage.getContext('2d');
  const wrap=$('hero-art'),readout=$('dr-hero-readout');
+ const copyEl=wrap?.querySelector('.hero-copy'),hudEl=wrap?.querySelector('.hero-hud');
  const modeBtns=[...document.querySelectorAll('[data-hero-mode]')],pauseBtn=$('hero-pause');
  const sim=createSimulation();
- let paused=reduced.matches,hovering=false,phase=.4,prev=0,mx=.5,my=.5,W=0,H=0;
+ let paused=reduced.matches,hovering=false,phase=.4,prev=0,mx=.5,my=.5,W=0,H=0,bandTop=220,bandBottom=540;
  if(paused&&pauseBtn)pauseBtn.textContent='Resume';
 
  function resize(){
@@ -380,6 +383,8 @@ function hero(){
    stage.width=Math.round(W*dpr);stage.height=Math.round(H*dpr);
   }
   ctx.setTransform(dpr,0,0,dpr,0,0);
+  bandTop=copyEl?copyEl.getBoundingClientRect().bottom-rect.top+10:H*.30;
+  bandBottom=hudEl?hudEl.getBoundingClientRect().top-rect.top-12:H*.72;
  }
 
  function updateReadout(){
@@ -392,7 +397,7 @@ function hero(){
 
  function render(){
   resize();
-  drawDreamStage(ctx,W,H,phase,sim,hovering,mx,my);
+  drawDreamStage(ctx,W,H,phase,sim,hovering,mx,my,bandTop,bandBottom);
   updateReadout();
  }
 
@@ -742,7 +747,7 @@ function changes(data){
  const head=el('tr');head.append(el('th',null,''),...cols.map(([c])=>el('th',null,c)));
  const thead=el('thead');thead.append(head);const tbody=el('tbody');
  for(const [key,label] of [['start','Head start only'],['interpreter','RL in the interpreter'],['dreams','RL in dreams']]){
-  const tr=el('tr');tr.append(el('td',null,label),...cols.map(([,fmt])=>el('td',null,fmt(o[key]))));tbody.append(tr);
+  const tr=el('tr');tr.append(el('td',null,label),...cols.map(([c,fmt])=>{const td=el('td',null,fmt(o[key]));td.setAttribute('data-label',c);return td;}));tbody.append(tr);
  }
  table.replaceChildren(thead,tbody);
 }

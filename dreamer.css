@@ -14,5 +14,18 @@
  .dreamer-chapter .chapter-strip{grid-template-columns:1fr 1fr}
  .dr-outcomes .wm-table{font-size:10.5px}
 }
-.dr-arch{overflow-x:auto}
-@media(max-width:760px){.dr-arch svg{min-width:600px}}
+.dr-arch{overflow-x:auto;-webkit-overflow-scrolling:touch}
+@media(max-width:760px){
+ .dr-arch svg{min-width:600px}
+ .dr-arch::after{
+  content:'← swipe diagram →';
+  display:block;
+  position:sticky;
+  left:0;
+  margin-top:8px;
+  font:9.5px/1 var(--mono);
+  letter-spacing:.06em;
+  color:var(--muted);
+  text-align:center;
+ }
+}

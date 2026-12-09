@@ -76,10 +76,40 @@
 
 @media(max-width:760px){
  .world-model-chapter .chapter-strip{grid-template-columns:1fr 1fr}
- .wm-chain{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 14px}
+ .wm-chain{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}
  .wm-matrix{grid-template-columns:1fr;gap:8px}
  .wm-matrix-corner,.wm-matrix-col{display:none}
- .draft-note{padding:0 24px}
+ .draft-note{padding:0 16px}
  .wm-twin{gap:8px}
  .wm-globe-card canvas{max-width:130px}
+}
+@media(max-width:640px){
+ .wm-arch-sep{display:none}
+ .wm-stage-controls{gap:6px}
+ .wm-stage-btn,.wm-arch-btn{font-size:10px;padding:7px 9px;min-height:36px}
+ #architecture #arch-chart,#latent-chart{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px}
+ #architecture #arch-chart svg{min-width:600px}
+ #latent-chart svg{min-width:540px}
+ #architecture #arch-chart::after,#latent-chart::after{
+  content:'← swipe diagram →';
+  display:block;
+  position:sticky;
+  left:0;
+  margin-top:8px;
+  font:9.5px/1 var(--mono);
+  letter-spacing:.06em;
+  color:var(--muted);
+  text-align:center;
+ }
+ /* Turn multi-column data tables into clean stacked cards on phones (zero clipped numbers) */
+ .wm-table-wrap{overflow-x:visible}
+ .wm-table,.wm-table tbody,.wm-table tr,.wm-table td{display:block;width:100%}
+ .wm-table thead{display:none}
+ .wm-table tbody{display:flex;flex-direction:column;gap:10px}
+ .wm-table tr{border:1px solid #302c2b;background:#141212;padding:10px 12px}
+ .wm-table td{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:5px 0;border-bottom:1px solid #242020;text-align:right;white-space:normal}
+ .wm-table td:first-child{display:block;text-align:left;padding:0 0 8px;margin-bottom:4px;border-bottom:1px solid #332e2c;color:#f0eae4;font-weight:700}
+ .wm-table td:last-child{border-bottom:none;padding-bottom:0}
+ .wm-table td[data-label]::before{content:attr(data-label);color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.04em;text-align:left;flex-shrink:0}
+ .wm-legend{gap:8px 14px;font-size:10px}
 }

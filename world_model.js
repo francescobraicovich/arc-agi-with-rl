@@ -127,13 +127,16 @@ function hero(){
   t:cellHash(i,8,31),yOff:(cellHash(i,9,37)-.5)*1.7,speed:.35+cellHash(i,10,41)*.5,col:i%3===0?colours.orange:colours.yellow,
  }));
 
- let W=1280,H=720,dpr=1;
+ let W=1280,H=720,dpr=1,bandTop=240,bandBottom=540;
+ const copyEl=heroEl.querySelector('.hero-copy'),hudEl=heroEl.querySelector('.hero-hud');
  function resize(){
   const rect=heroEl.getBoundingClientRect();
   W=Math.max(320,rect.width);H=Math.max(420,rect.height);
   dpr=Math.min(2,window.devicePixelRatio||1);
   canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);
   ctx.setTransform(dpr,0,0,dpr,0,0);
+  bandTop=copyEl?copyEl.getBoundingClientRect().bottom-rect.top+12:H*.34;
+  bandBottom=hudEl?hudEl.getBoundingClientRect().top-rect.top-12:H*.74;
  }
  resize();
  window.addEventListener('resize',resize);
@@ -167,13 +170,15 @@ function hero(){
   ctx.fillRect(0,0,W,H);
 
   const narrow=W<820;
-  const rMain=narrow?Math.min(68,W*.17):Math.min(108,Math.max(78,Math.min(W*.088,H*.165)));
+  const bandH=Math.max(120,bandBottom-bandTop),bandCy=bandTop+bandH/2;
+  const rMain=narrow?Math.max(34,Math.min(58,Math.floor(Math.min((W-56)/4.4,(bandH-66)/2)))):Math.min(108,Math.max(78,Math.min(W*.088,H*.165)));
   const rPred=Math.round(rMain*.88);
-  const trueCx=narrow?W*.34:W*.57+smoothX*12;
-  const trueCy=narrow?H*.55:H*.44+smoothY*10;
-  const baseGap=narrow?rMain*1.85:rMain*2.14;
-  const predCx=trueCx+baseGap+sepCurrent*(narrow?20:44);
-  const predCy=trueCy-(narrow?8:12)+Math.sin(phase*.8)*4;
+  const baseGap=narrow?rMain*2.02:rMain*2.14;
+  const totalSpan=baseGap+sepCurrent*(narrow?16:44);
+  const trueCx=narrow?Math.round(W/2-totalSpan/2):W*.57+smoothX*12;
+  const trueCy=narrow?Math.round(bandCy+6):H*.44+smoothY*10;
+  const predCx=trueCx+totalSpan;
+  const predCy=trueCy-(narrow?5:12)+Math.sin(phase*.8)*4;
 
   // 1. Topographic latent action-space contour field spanning the entire hero
   const peaks=[
@@ -233,27 +238,27 @@ function hero(){
   drawGlobeAt(ctx,trueCx,trueCy,rMain,pxStep,baseAngle,'true',horizon,phase);
 
   // 3. Curved orbital arc & label clearly arched above both globes
-  const midX=(trueCx+predCx)/2,arcPeakY=Math.min(trueCy-rMain,predCy-rPred)-54;
+  const midX=(trueCx+predCx)/2,arcPeakY=Math.min(trueCy-rMain,predCy-rPred)-(narrow?34:54);
   ctx.strokeStyle=horizon===50?'rgba(255,220,0,0.52)':'rgba(127,219,255,0.52)';
   ctx.lineWidth=1.4;
   ctx.setLineDash([4,5]);
   ctx.beginPath();
-  ctx.moveTo(trueCx+rMain*.18,trueCy-rMain-10);
-  ctx.quadraticCurveTo(midX,arcPeakY,predCx-rPred*.18,predCy-rPred-10);
+  ctx.moveTo(trueCx+rMain*.18,trueCy-rMain-8);
+  ctx.quadraticCurveTo(midX,arcPeakY,predCx-rPred*.18,predCy-rPred-8);
   ctx.stroke();
   ctx.setLineDash([]);
   ctx.fillStyle=horizon===50?colours.yellow:colours.cyan;
-  ctx.font='700 10px "Space Mono", monospace';
+  ctx.font=narrow?'700 9px "Space Mono", monospace':'700 10px "Space Mono", monospace';
   ctx.textAlign='center';
-  ctx.fillText(`WORLD MODEL → t + ${horizon}`,midX,arcPeakY+12);
+  ctx.fillText(`WORLD MODEL → t + ${horizon}`,midX,arcPeakY+(narrow?6:12));
 
   // Minimal borderless floating labels underneath each unboxed globe
-  ctx.font='10px "Space Mono", monospace';
+  ctx.font=narrow?'9px "Space Mono", monospace':'10px "Space Mono", monospace';
   ctx.textAlign='center';
   ctx.fillStyle='#a8a09a';
-  ctx.fillText('TRUE WORLD · t',trueCx,trueCy+rMain+22);
+  ctx.fillText('TRUE WORLD · t',trueCx,trueCy+rMain+(narrow?16:22));
   ctx.fillStyle=horizon===50?colours.yellow:colours.cyan;
-  ctx.fillText(`PREDICTED · t + ${horizon}`,predCx,predCy+rPred+22);
+  ctx.fillText(`PREDICTED · t + ${horizon}`,predCx,predCy+rPred+(narrow?16:22));
   ctx.textAlign='left';
  }
 
@@ -548,9 +553,9 @@ function endAccuracy(data){
   wrap.append(sw,el('span',null,row.style.label));first.append(wrap);tr.append(first);
   for(const c of cols){
    const v=row.vals[c.key];
-   if(v==null){tr.append(el('td','wm-na','—'));continue;}
-   const isBest=Math.abs(v-best[c.key])<0.0005;
-   tr.append(el('td',isBest?'wm-best':null,percent(v,2)));
+   const td=v==null?el('td','wm-na','—'):el('td',Math.abs(v-best[c.key])<0.0005?'wm-best':null,percent(v,2));
+   td.setAttribute('data-label',c.label);
+   tr.append(td);
   }
   tbody.append(tr);
  }
@@ -672,7 +677,7 @@ function search(data){
  ];
  function draw(){
   const container=$('search-chart');container.replaceChildren();
-  const width=Math.max(280,container.clientWidth),narrow=width<640,label=narrow?0:300,right=narrow?96:120,bar=narrow?16:20,gap=narrow?34:16,top=10;
+  const width=Math.max(280,container.clientWidth),narrow=width<640,label=narrow?0:300,right=narrow?108:120,bar=narrow?16:20,gap=narrow?34:16,top=10;
   const rowH=bar+gap,height=top+rows.length*rowH+28,plotW=width-label-right;
   const svg=svgNode('svg',{viewBox:`0 0 ${width} ${height}`,role:'img','aria-label':'Share of the five best next grids among 16 candidates, by method'});container.append(svg);
   const x=v=>label+v*plotW;

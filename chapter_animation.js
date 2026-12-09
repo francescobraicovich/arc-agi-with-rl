@@ -97,13 +97,16 @@ if(canvas){
  });
  hero.addEventListener('pointerleave',()=>{pointerX=0;pointerY=0;});
 
- let W=1280,H=720,dpr=1;
+ let W=1280,H=720,dpr=1,bandTop=260,bandBottom=560;
+ const copyEl=hero.querySelector('.hero-copy'),hudEl=hero.querySelector('.hero-hud');
  function resize(){
   const rect=hero.getBoundingClientRect();
   W=Math.max(320,rect.width);H=Math.max(420,rect.height);
   dpr=Math.min(2,window.devicePixelRatio||1);
   canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);
   ctx.setTransform(dpr,0,0,dpr,0,0);
+  bandTop=copyEl?copyEl.getBoundingClientRect().bottom-rect.top+16:H*.36;
+  bandBottom=hudEl?hudEl.getBoundingClientRect().top-rect.top-14:H*.76;
  }
  resize();
  window.addEventListener('resize',resize);
@@ -164,15 +167,16 @@ if(canvas){
    }
   }
 
-  // 2. Large unboxed 8x8 ARC grid positioned spaciously on the right half, clear of the bottom-right HUD
-  const cell=narrow?Math.min(28,Math.floor((W-88)/8)):Math.min(40,Math.max(28,Math.floor(Math.min(W*.30,H*.47)/8)));
+  // 2. Large unboxed 8x8 ARC grid positioned spaciously on the right half (or inside the open mobile band)
+  const bandH=Math.max(120,bandBottom-bandTop),bandCy=bandTop+bandH/2;
+  const cell=narrow?Math.max(15,Math.min(26,Math.floor(Math.min(W-96,bandH-38)/8))):Math.min(40,Math.max(28,Math.floor(Math.min(W*.30,H*.47)/8)));
   const gridPx=cell*8;
-  const gx0=narrow?(W-gridPx)/2:Math.round(W*.68-gridPx/2+smoothX*10);
-  const gy0=narrow?Math.round(H*.52-gridPx/2):Math.round(H*.39-gridPx/2+smoothY*8);
+  const gx0=narrow?Math.round((W-gridPx)/2+14):Math.round(W*.68-gridPx/2+smoothX*10);
+  const gy0=narrow?Math.round(bandCy-gridPx/2+6):Math.round(H*.39-gridPx/2+smoothY*8);
 
   // 3. Parallax Target Ghost offset behind the active grid (unboxed wireframe)
-  const ghostDx=Math.round((narrow?14:26)+smoothX*-22+Math.sin(phase*.7)*4);
-  const ghostDy=Math.round((narrow?-10:-18)+smoothY*-18+Math.cos(phase*.6)*3);
+  const ghostDx=Math.round((narrow?10:26)+smoothX*-22+Math.sin(phase*.7)*4);
+  const ghostDy=Math.round((narrow?-9:-18)+smoothY*-18+Math.cos(phase*.6)*3);
   const tx0=gx0+ghostDx,ty0=gy0+ghostDy;
 
   // Delicate corner parallax tether lines connecting ghost to live grid
@@ -264,7 +268,7 @@ if(canvas){
   ctx.fillRect(gx0+2,gy0+gridPx+10,Math.round((gridPx-4)*ov),3);
 
   // 5. Roaming yellow pixel agent + dotted cyan sightline
-  const homeX=gx0-cell*1.45,homeY=gy0+gridPx-cell*.6+Math.sin(phase*2)*5;
+  const homeX=narrow?Math.max(14,gx0-cell*1.55):gx0-cell*1.45,homeY=gy0+gridPx-cell*.6+Math.sin(phase*2)*5;
   const fLeft=currentAction?Math.min(...currentAction.figure.cells.map(([x])=>x)):1;
   const fTop=currentAction?Math.min(...currentAction.figure.cells.map(([,y])=>y)):1;
   const prog=currentAction?Math.min(1,elapsed/.38)*(elapsed>1.0?Math.max(0,1-(elapsed-1.0)/.38):1):0;
