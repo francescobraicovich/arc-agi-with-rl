@@ -1,0 +1,18 @@
+/* Chapter 03, The Dreamer. Builds on world_model.css (the twin hero, legends, tables and toggle buttons). */
+.dr-dream-card{border-color:#2a4854}
+.dr-dream-card .grid-label{color:#7FDBFF}
+.dr-real-card{transition:border-color .2s,opacity .2s}
+.dr-real-card.is-idle{opacity:.72}
+.dr-real-card.is-idle .grid-label{color:#68625e}
+.dr-bridge-check{font:700 9px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#4d4745;border:1px solid #2e2a29;padding:4px 6px;margin-top:4px;transition:color .2s,border-color .2s,background .2s}
+.dr-bridge-check::before{content:'✓ '}
+.dr-bridge-check.is-on{color:#2ecc70;border-color:#2f6b45;background:#102018}
+.plot .dr-bar-value{fill:#e3e1df;font-size:10px}
+.dr-outcomes{margin-top:22px}
+.dr-outcomes .wm-table th{white-space:normal;vertical-align:bottom;max-width:150px}
+@media(max-width:760px){
+ .dreamer-chapter .chapter-strip{grid-template-columns:1fr 1fr}
+ .dr-outcomes .wm-table{font-size:10.5px}
+}
+.dr-arch{overflow-x:auto}
+@media(max-width:760px){.dr-arch svg{min-width:600px}}

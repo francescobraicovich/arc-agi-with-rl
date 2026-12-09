@@ -1,0 +1,85 @@
+.world-model-chapter .chapter-strip{grid-template-columns:repeat(4,1fr)}
+.draft-note{max-width:1232px;margin:18px auto 0;padding:0 36px}
+.draft-note p{margin:0;border:1px dashed #6b5f2a;background:#1b1810;color:#d9cfa1;font:11px/1.6 var(--mono);padding:10px 14px}
+.wm-twin-wrap{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%}
+.wm-twin{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:center;width:100%;max-width:470px}
+.wm-globe-card{border:1px solid #302c2b;background:#101115;padding:10px 10px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;transition:border-color .2s}
+.wm-globe-card .grid-label{margin:0;font-size:9.5px;letter-spacing:.08em;text-align:center}
+.wm-globe-card canvas{width:100%;max-width:168px;aspect-ratio:1;height:auto;display:block;image-rendering:pixelated;border:1px solid #232227}
+.wm-globe-pred{border-color:#2a4854}
+.wm-globe-pred .grid-label{color:#7FDBFF}
+.wm-globe-pred.is-drift{border-color:#665c28}
+.wm-globe-pred.is-drift .grid-label{color:var(--yellow)}
+.wm-twin-bridge{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:54px}
+.wm-bridge-tag{font:700 9px/1 var(--mono);color:var(--yellow);border:1px solid #605831;background:#1a170e;padding:4px 6px;letter-spacing:.08em}
+.wm-bridge-arrow{font:16px/1 var(--mono);color:#8a8480}
+.wm-bridge-step{font:10px/1 var(--mono);color:#9e9792}
+.wm-twin-controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.wm-twin-controls button{background:#181616;border:1px solid #35302f;color:#cfc8c2;font:11px/1 var(--mono);padding:7px 11px;cursor:pointer;transition:border-color .15s,color .15s,background .15s}
+.wm-twin-controls button:hover{border-color:#6e655f;color:#fff}
+.wm-twin-controls button.is-active{border-color:var(--yellow);background:#221e10;color:var(--yellow)}
+.wm-twin-controls button.quiet{color:var(--muted)}
+.wm-chain{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;align-items:start}
+.wm-chain .arc-grid{width:100%;max-width:170px}
+.wm-step{min-width:0}
+.wm-step .grid-label{min-height:34px}
+.wm-rule{font-size:13px;line-height:1.5;color:#e3e1df;margin:0 0 10px;min-height:40px}
+.wm-swatch{display:flex;align-items:center;gap:12px;margin-top:6px}
+.wm-swatch .cell{width:64px;height:64px;aspect-ratio:1;border:1px solid #5a5354}
+.wm-swatch span{font:11px var(--mono);color:var(--muted)}
+.wm-legend{display:flex;gap:18px;flex-wrap:wrap;margin:0 0 12px;font:11px var(--mono);color:var(--muted)}
+.wm-legend-item{display:inline-flex;align-items:center;gap:8px}
+.plot .wm-bar-label{fill:#d8d0c8;font-size:11px}
+.plot .wm-bar-value{fill:#e3e1df;font-size:11px}
+
+/* Figure 02: Visual world model architecture */
+.wm-arch-btn{background:#181616;border:1px solid #35302f;color:#cfc8c2;font:11px/1 var(--mono);padding:7px 11px;cursor:pointer;transition:border-color .15s,color .15s,background .15s}
+.wm-arch-btn:hover{border-color:#6e655f;color:#fff}
+.wm-arch-btn.is-active{border-color:var(--yellow);background:#221e10;color:var(--yellow)}
+.wm-arch-sep{color:#4d4745;font:12px/1 var(--mono);align-self:center;padding:0 2px}
+.plot .wm-arch-head-txt{font:700 10px/1 var(--mono);letter-spacing:.06em}
+.plot .wm-arch-title{fill:#eceae8;font:700 11px/1 var(--mono)}
+.plot .wm-arch-code{font:10.5px/1 var(--mono)}
+.plot .wm-arch-sub{font:10px/1 var(--mono)}
+.plot .wm-arch-loss-txt{font:9.5px/1 var(--mono);letter-spacing:.03em}
+
+/* Figure 03: 2x2 Scenarios matrix */
+.wm-matrix{display:grid;grid-template-columns:minmax(130px,.7fr) minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:stretch}
+.wm-matrix-col,.wm-matrix-row{display:flex;flex-direction:column;justify-content:center;gap:2px;padding:8px 10px;border:1px solid #262322;background:#141212}
+.wm-matrix-col strong,.wm-matrix-row strong{font:700 11px/1.3 var(--mono);color:#eceae8;text-transform:uppercase;letter-spacing:.04em}
+.wm-matrix-col span,.wm-matrix-row span{font:11px/1.35 var(--mono);color:var(--muted)}
+.wm-matrix-cell{border:1px solid #302c2b;background:#181515;padding:12px 14px;display:flex;flex-direction:column;gap:8px;justify-content:space-between}
+.wm-cell-head{display:flex;align-items:center;gap:9px}
+.wm-cell-head strong{font:700 12px/1.3 var(--mono);color:#eceae8}
+.wm-matrix-cell p{margin:0;font:13px/1.45 var(--sans);color:#bdb6b0}
+.wm-seeds{font:10px/1 var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+
+/* Figure 04: End-of-training accuracy table */
+.wm-table-wrap{overflow-x:auto}
+.wm-table{width:100%;border-collapse:collapse;font:11.5px/1.4 var(--mono)}
+.wm-table th,.wm-table td{padding:9px 6px;border-bottom:1px solid #2a2625;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.wm-table th{color:var(--muted);font-weight:400;font-size:10px;text-transform:uppercase;letter-spacing:.05em;border-bottom-color:#3a3533}
+.wm-table th:first-child,.wm-table td:first-child{text-align:left;padding-left:0}
+.wm-table td:last-child,.wm-table th:last-child{padding-right:0}
+.wm-table tbody tr:last-child td{border-bottom:none}
+.wm-table-scenario{display:inline-flex;align-items:center;gap:9px;color:#e3e1df}
+.wm-table td.wm-best{color:var(--yellow);font-weight:700}
+.wm-table td.wm-na{color:#68625e}
+
+/* Figure 07: Latent action-space optimisation */
+.wm-stage-controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.wm-stage-btn{background:#181616;border:1px solid #35302f;color:#cfc8c2;font:11px/1 var(--mono);padding:7px 11px;cursor:pointer;transition:border-color .15s,color .15s,background .15s}
+.wm-stage-btn:hover{border-color:#6e655f;color:#fff}
+.wm-stage-btn.is-active{border-color:var(--yellow);background:#221e10;color:var(--yellow)}
+.plot .wm-latent-label{fill:#b7afa9;font-size:10px;font-family:var(--mono)}
+.plot .wm-latent-peak{fill:#FFDC00;font-size:10px;font-family:var(--mono);paint-order:stroke;stroke:#121010;stroke-width:4px;stroke-linejoin:round}
+
+@media(max-width:760px){
+ .world-model-chapter .chapter-strip{grid-template-columns:1fr 1fr}
+ .wm-chain{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 14px}
+ .wm-matrix{grid-template-columns:1fr;gap:8px}
+ .wm-matrix-corner,.wm-matrix-col{display:none}
+ .draft-note{padding:0 24px}
+ .wm-twin{gap:8px}
+ .wm-globe-card canvas{max-width:130px}
+}

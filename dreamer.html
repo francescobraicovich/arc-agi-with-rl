@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e0c0c">
+<title>The Dreamer — Solving ARC with Deep Reinforcement Learning</title>
+<meta name="description" content="Chapter 03 of Solving ARC with Deep Reinforcement Learning: an agent that learns to act inside the world model of Chapter 02.">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="hodel.css?v=compact5">
+<link rel="stylesheet" href="world_model.css?v=v13">
+<link rel="stylesheet" href="dreamer.css?v=2">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script type="module" src="dreamer.js?v=7"></script>
+</head>
+<body class="environment-chapter world-model-chapter dreamer-chapter">
+<a class="skip" href="#essay">Skip to the essay</a>
+<div class="reading-progress" aria-hidden="true"><i id="reading-progress"></i></div>
+<header class="site-header"><a class="chapter-home" href="index.html" aria-label="Back to the homepage"><canvas width="16" height="16" aria-hidden="true"></canvas><span class="chapter-brand"><b>Chapter 03</b> <i>|</i> The Dreamer</span></a><nav class="chapter-nav" aria-label="Series chapters"><a class="text-link" href="environment.html">01 / Environment</a><a class="text-link" href="world-model.html">02 / World Model</a><a class="text-link" href="#references">Sources</a></nav></header>
+<main id="top">
+
+<div class="hero">
+<div class="hero-bottom"><div class="hero-copy"><h1>The <span class="yellow">Dreamer</span></h1><p class="byline">Francesco Braicovich <span>·</span> Hephaestus Applied AI</p><p class="small muted">Chapter 03 of <em>Solving ARC with Deep Reinforcement Learning</em>.</p></div><div class="hero-art wm-twin-wrap dr-twin-wrap" id="hero-art" role="group" aria-label="The agent dreams an action inside the world model; the same action is replayed in the interpreter">
+ <div class="wm-twin">
+  <div class="wm-globe-card dr-dream-card">
+   <div class="grid-label">DREAM · WORLD MODEL</div>
+   <canvas id="hero-dream" width="160" height="160" aria-label="The sleeping agent edits a grid inside a thought cloud, next to a small spinning world"></canvas>
+  </div>
+  <div class="wm-twin-bridge" aria-hidden="true">
+   <span class="wm-bridge-tag" id="hero-bridge-tag">REPLAY</span>
+   <span class="wm-bridge-arrow">→</span>
+   <span class="wm-bridge-step" id="hero-step">step 1 / 15</span>
+   <span class="dr-bridge-check" id="hero-check">exact</span>
+  </div>
+  <div class="wm-globe-card dr-real-card" id="hero-real-card">
+   <div class="grid-label">REALITY · <span id="hero-real-tag">INTERPRETER</span></div>
+   <canvas id="hero-real" width="160" height="160" aria-label="The awake agent applies the same action to the real grid"></canvas>
+  </div>
+ </div>
+ <div class="rl-controls wm-twin-controls" role="group" aria-label="What the animation shows">
+  <button type="button" data-hero-mode="dream">Dream only</button>
+  <button type="button" class="is-active" data-hero-mode="replay">Replay in reality</button>
+  <button type="button" id="hero-pause" class="quiet">Pause</button>
+ </div>
+</div></div>
+<nav class="chapter-strip" aria-label="Essay sections"><a href="#motivation">Motivation</a><a href="#approach">Our Approach</a><a href="#results">Results</a><a href="#references">Sources</a></nav>
+</div>
+<article id="essay">
+<section id="motivation" class="chapter">
+<div class="prose"><h2 class="chapter-title">Motivation</h2><h3>Closing the loop</h3><p>Chapter 02 ended with a question: is our world model accurate enough to train a policy inside it? As explained already, working with the world model got us very interested in model-based reinforcement learning, algorithms where an agent also predicts the outcome of its actions and uses these predictions to train itself. At the time, we had experimented a lot with various model-based RL algorithms but never on ARC.</p><p>Honestly, there isn’t a single reason to try and build a dreamer-style RL algorithm on top of our world model. Dreamer-style agents <a class="citation" href="#ref-3">[3]</a> learn inside a world model because the real environment is slow, expensive or unknown. In our case the environment is extremely fast, cheap and we wrote it ourselves.</p><p>Nevertheless, when writing this research thesis, I got so deep into understanding all the mistakes we made, that I felt like I had a duty to finish off what we started. That is to say, run myself into a mistake one last time. This time I’m fully aware of what I am doing and will make sure it is my AI agent fleet that loses time on the effort.</p></div>
+</section>
+<section id="approach" class="chapter">
+<div class="prose"><h2 class="chapter-title">Our Approach</h2><p>If you have any familiarity with DreamerV3, this will be a very simplified version of it. So much so you might ask why call it Dreamer in the first place. We take the actor-critic from dreamer and mount it on top of our frozen compositional world model. Starting from real grids, the model imagines 15-step episodes and the reward function is the same as in Chapter 02. The actor learns only from the dreams, whilst the critic also sees a few episodes in the interpreter.</p><p>I built the actor around the structure of our actions. It picks (in order) a colour selection, a selection and a transformation; importantly, before each choice it sees what the model predicts the earlier choices will do and how many steps are left. To make everything quicker, before any RL happens we warmstart it with 2,000 updates of imitation learning from solved trajectories.</p><p>To measure how impractical this approach is, I also trained the same agent with the interpreter instead of the world model.</p></div>
+<figure class="exhibit" id="architecture"><figcaption><span class="figure-id">01 /</span><strong>The dreamer we built</strong><span class="figure-caption">One dreamed step on the first input grid of ARC task ae4f1146. The actor makes its three choices in turn, and after each one the frozen world model predicts what it does. Switch between the head start, the dreams and the control run in the interpreter.</span></figcaption>
+<div class="controls wm-stage-controls" role="group" aria-label="Training phase"><button type="button" class="wm-stage-btn" data-arch-stage="imitation">1 · Head start</button><button type="button" class="wm-stage-btn is-active" data-arch-stage="dream">2 · Dreams</button><button type="button" class="wm-stage-btn" data-arch-stage="interpreter">3 · Control: interpreter</button></div>
+<div id="arch-chart" class="plot dr-arch"></div>
+<p id="arch-foot" class="exhibit-foot"></p></figure>
+</section>
+<section id="results" class="chapter">
+<div class="prose"><h2 class="chapter-title">Results</h2><h3>Dreams as good as reality</h3><p>The agent trained on dreams performed very closely to that trained on the interpreter, keeping 94% to 104% of the success of the latter.</p></div>
+<figure class="exhibit" id="success"><figcaption><span class="figure-id">02 /</span><strong>Success by depth</strong><span class="figure-caption">Share of validation pairs solved within 16 steps by a random policy, by the head start alone, and by the agent after reinforcement learning in the interpreter or in dreams.</span></figcaption>
+<div class="controls wm-stage-controls" role="group" aria-label="Validation pairs"><button type="button" class="wm-stage-btn is-active" data-success-category="all">All pairs</button><button type="button" class="wm-stage-btn" data-success-category="random">Random programs</button><button type="button" class="wm-stage-btn" data-success-category="rearc">re-ARC</button><button type="button" class="wm-stage-btn" data-success-category="arc_train">ARC tasks</button></div>
+<div id="success-legend" class="wm-legend"></div><div id="success-chart" class="plot"></div>
+<p id="success-foot" class="exhibit-foot"></p></figure>
+<div class="prose"><p>The reason is no surprise. As we know from Chapter 02, the world model is very accurate, hence the dreams were almost always right. With a model this exact, dreaming is just a much slower interpreter.</p></div>
+<figure class="exhibit" id="audit"><figcaption><span class="figure-id">03 /</span><strong>The dream audit</strong><span class="figure-caption">The agent's dreamed actions replayed in the interpreter, either across training or step by step along the dreams at the end of training.</span></figcaption>
+<div class="controls wm-stage-controls" role="group" aria-label="Audit view"><button type="button" class="wm-stage-btn is-active" data-audit-view="training">Across training</button><button type="button" class="wm-stage-btn" data-audit-view="dream">Along a dream</button></div>
+<div id="audit-legend" class="wm-legend"></div><div id="audit-chart" class="plot"></div>
+<p id="audit-foot" class="exhibit-foot"></p></figure>
+<div class="prose"><h3>Who taught the actor</h3><p>If the previous point wasn’t enough, it wasn’t reinforcement learning that taught the actor. The compositional action was almost entirely learned by imitation. From scratch, the compositional actor solved 17.5% of the trajectories of depth 1, with the head start described above it managed to solve 89.8%.</p></div>
+<figure class="exhibit" id="scratch"><figcaption><span class="figure-id">04 /</span><strong>Learning without a head start</strong><span class="figure-caption">Success at depth 1 while training in the interpreter, for the three-part actor with and without the head start and for the flat actor.</span></figcaption>
+<div id="scratch-legend" class="wm-legend"></div><div id="scratch-chart" class="plot"></div>
+<p id="scratch-foot" class="exhibit-foot"></p></figure>
+<div class="prose"><h3>What reinforcement learning added</h3><p>Not much.</p></div>
+<figure class="exhibit" id="changes"><figcaption><span class="figure-id">05 /</span><strong>What reinforcement learning changed</strong><span class="figure-caption">Pairs the trained agent solves that the head start failed (fixed) and the reverse (broken), with the way failed episodes ended before and after.</span></figcaption>
+<div class="controls wm-stage-controls" role="group" aria-label="Where the agent trained"><button type="button" class="wm-stage-btn is-active" data-changes-world="dreams">Trained in dreams</button><button type="button" class="wm-stage-btn" data-changes-world="interpreter">Trained in the interpreter</button></div>
+<div id="changes-legend" class="wm-legend"></div><div id="changes-chart" class="plot"></div>
+<div class="wm-table-wrap dr-outcomes"><table class="wm-table" id="outcomes-table"></table></div>
+<p id="changes-foot" class="exhibit-foot"></p></figure>
+<div class="prose"><p>The RL added a few solutions that the imitation learning wasn’t able to solve, but it broke a similar number as well. Other than that, it shows improvement in reducing the steps that change nothing and in not making the whole grid a single colour.</p></div>
+</section>
+<section id="references" class="references">
+<div class="prose"><h2>Sources and experiment records</h2><ol class="reference-list"><li id="ref-1">Francesco Braicovich, Vittorio Garavelli and Filippo Gombac. <a href="environment.html">The Environment</a>. Chapter 01 of this series.</li><li id="ref-2">Andrea Bonarrigo, Francesco Braicovich, Vittorio Garavelli, Lorenzo Giambra and Filippo Gombac. <a href="world-model.html">The World Model</a>. Chapter 02 of this series.</li><li id="ref-3">Danijar Hafner, Jurgis Pasukonis, Jimmy Ba and Timothy Lillicrap. <a href="https://arxiv.org/abs/2301.04104">Mastering Diverse Domains through World Models</a> (2023). DreamerV3.</li><li id="ref-4">NM512. <a href="https://github.com/NM512/r2dreamer">r2dreamer</a>, MIT licence. The reference implementation the actor-critic core was ported from and is tested against.</li><li id="ref-5">Fabio Pardo, Arash Tavakoli, Vitaly Levdik and Petar Kormushev. <a href="https://arxiv.org/abs/1712.00378">Time Limits in Reinforcement Learning</a> (2018). The actor and critic see how many steps are left.</li><li id="ref-6">Michael Hodel. <a href="https://arxiv.org/abs/2404.07353">Addressing the Abstraction and Reasoning Corpus via Procedural Example Generation</a> (2024). Code: <a href="https://github.com/michaelhodel/re-arc">re-ARC</a>, MIT licence.</li><li id="ref-7">Experiment record: <a href="data/dreamer.json">dreamer.json</a>, exported by <code>scripts/analysis/export_dreamer_data.py</code> from the evaluation files, training logs and dream audits of the three runs in the interpreter and the run in dreams. Every result in this chapter is in that file.</li></ol></div>
+</section>
+</article>
+<footer class="chapter-footer"><a href="#top">Back to top</a></footer>
+</main><div id="load-status" role="status" class="load-status">Loading the experiment record…</div>
+</body></html>
