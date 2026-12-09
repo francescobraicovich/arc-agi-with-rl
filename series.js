@@ -11,7 +11,7 @@ function setMode(mode){
  const honest=mode==='honest';
  document.body.classList.toggle('is-honest',honest);
  modeButtons.forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.mode===mode)));
- if(seriesTitle)seriesTitle.setAttribute('aria-label',honest?"Why we didn't solve ARC with Deep Reinforcement Learning":'Solving ARC with Deep Reinforcement Learning');
+ if(seriesTitle)seriesTitle.setAttribute('aria-label',honest?'Why We Didn’t Solve ARC with Deep Reinforcement Learning':'Solving ARC with Deep Reinforcement Learning');
 }
 for(const btn of modeButtons)btn.addEventListener('click',()=>setMode(btn.dataset.mode));
 const cards=[...document.querySelectorAll('.chapter-card')].map(card=>({card,canvas:card.querySelector('canvas'),phase:0,active:false}));

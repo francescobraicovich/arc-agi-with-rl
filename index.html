@@ -4,20 +4,20 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0e0c0c">
 <link rel="canonical" href="https://francescobraicovich.github.io/arc-agi-with-rl/">
-<title>Solving ARC with Deep Reinforcement Learning</title>
+<title>Why We Didn’t Solve ARC with Deep Reinforcement Learning</title>
 <meta name="description" content="A three-chapter research series on ARC, symbolic environments, world models and dreaming agents.">
-<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="series.css?v=honest"><link rel="stylesheet" href="puzzle.css?v=compact">
+<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="series.css?v=polish3"><link rel="stylesheet" href="puzzle.css?v=compact">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-<script type="module" src="series.js?v=honest"></script>
+<script type="module" src="series.js?v=polish"></script>
 </head>
-<body>
+<body class="is-honest">
 <a class="skip" href="#chapters">Skip to chapters</a>
-<header class="site-header"><a class="wordmark home-icons" href="#top" aria-label="Solving ARC with Deep Reinforcement Learning — Home"><canvas width="16" height="16" data-icon="agent" aria-hidden="true"></canvas><canvas width="16" height="16" data-icon="globe" aria-hidden="true"></canvas><canvas width="16" height="16" data-icon="thought" aria-hidden="true"></canvas></a><div class="mode-toggle" role="group" aria-label="Page mode"><button type="button" data-mode="cool" aria-pressed="true">Cool</button><button type="button" data-mode="honest" aria-pressed="false">Honest</button></div></header>
+<header class="site-header"><a class="wordmark home-brand" href="https://francescobraicovich.github.io" aria-label="Back to My Personal Website"><span class="home-icons" aria-hidden="true"><canvas width="16" height="16" data-icon="agent"></canvas><canvas width="16" height="16" data-icon="globe"></canvas><canvas width="16" height="16" data-icon="thought"></canvas></span><span class="home-back-link">← My Personal Website</span></a><div class="mode-toggle" role="group" aria-label="Page mode"><button type="button" data-mode="cool" aria-pressed="false">Cool</button><button type="button" data-mode="honest" aria-pressed="true">Honest</button></div></header>
 <main id="top">
 <section class="series-hero" aria-labelledby="series-title">
 <div class="series-kicker"><span></span> A RESEARCH SERIES IN THREE CHAPTERS <span></span></div>
-<h1 id="series-title"><span class="title-solving"><span class="honest-before" aria-hidden="true">Why we</span><span class="honest-above" aria-hidden="true">didn’t solve</span><span class="solving-word">Solving</span><svg class="honest-strike" viewBox="0 0 180 26" preserveAspectRatio="none" aria-hidden="true"><path d="M 3 17 Q 48 11, 94 14 T 177 9"/></svg></span> ARC with<br><span>Deep Reinforcement Learning</span></h1>
+<h1 id="series-title" aria-label="Why We Didn’t Solve ARC with Deep Reinforcement Learning"><span class="title-solving"><span class="honest-before" aria-hidden="true">Why we</span><span class="honest-above" aria-hidden="true">didn’t solve</span><span class="solving-word">Solving</span><svg class="honest-strike" viewBox="0 0 180 26" preserveAspectRatio="none" aria-hidden="true"><path d="M 3 17 Q 48 11, 94 14 T 177 9"/></svg></span> ARC with<br><span>Deep Reinforcement Learning</span></h1>
 <div class="series-divider"><span>EXPLORE THE SERIES</span><span>01 — 03</span></div>
 <div class="chapter-cards" id="chapters">
 <div class="chapter-card available">
@@ -37,9 +37,11 @@
 <div class="card-screen"><canvas class="chapter-animation" data-scene="dreamer" width="160" height="160" role="img" aria-label="The pixel agent sleeps while dreaming of both the spinning pixel world and an animated ARC grid inside a thought bubble."></canvas></div>
 <div class="card-bottom"><div><span class="card-number">03 /</span><h2>The Dreamer</h2></div><span class="card-arrow">↗</span></div><p class="card-authors">Francesco Braicovich</p></div>
 </div>
+<p class="series-authors-note">Authors are listed in alphabetical order.</p>
+<a class="scroll-cue" href="#play" aria-label="Scroll down to read"><svg viewBox="0 0 24 14" width="24" height="14" aria-hidden="true"><path d="M2 2 L12 12 L22 2"/></svg></a>
 </section>
 <section id="play" class="series-puzzle"><div class="prose series-story">
-<p>In June 2024, I was sitting in my car listening to François Chollet on the <a href="https://www.dwarkesh.com/p/francois-chollet">Dwarkesh Podcast</a>, talking about the ARC-AGI prize he was launching with Mike Knoop. Over the summer I started exploring approaches on my own, and in September I formed a small team through Hephaestus Applied AI at Bocconi University. We ended up working on the project for about a year, and the people I worked with became some of my closest friends.</p>
+<p>In June 2024, I was sitting in my car listening to François Chollet on the <a href="https://www.dwarkesh.com/p/francois-chollet">Dwarkesh Podcast</a>, talking about the ARC-AGI prize he was launching with Mike Knoop. Over the summer I started exploring approaches on my own, and in September I formed a small team at Bocconi University. We ended up working on the project for about a year, and the people I worked with became some of my closest friends.</p>
 <p>The naive idea of working on a problem even the frontier labs were struggling with (and further taking a contrarian bet against LLMs) was too romantic for us not to get obsessed with the problem. Obviously, a group of undergrads working on their Mac never stood a chance at solving the problem, but it was so damn fun to try.</p>
 <p>In retrospect, I am certain it was worth taking the moonshot. I have grown to believe that empirical sciences like this type of ML research have some epistemic survivorship bias: research papers mostly show survivors, but you rarely see the ten plausible neighbouring designs that did not work in practice and you have no theoretical model to explain why the winning version works. This is why judgement and research taste are so important to ML. Having an unreachable target helped us push long enough to run into these failures ourselves (usually the hardest way possible) and helped us build this judgement. I have written these three chapters to organise that year of work and crystallise the lessons learned.</p>
 <div class="section-number story-section">01 / THE PUZZLE</div><h2>What is ARC?</h2>
@@ -59,6 +61,6 @@
 <p>Chapter 01 is about how we built this symbolic RL environment. Chapter 02 goes through the process of fixing the concrete bugs we spotted at the time and our efforts to train a world model to simulate what the actions do. Chapter 03 looks at training an agent directly inside that world model.</p>
 <a class="button primary next-chapter" href="environment.html">READ CHAPTER 01 / THE ENVIRONMENT ↗</a></div></section>
 
-</main><footer><div class="pixel-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></div><p>Francesco Braicovich · Hephaestus Applied AI</p><a href="#top">↑ Back to top</a></footer>
+</main><footer><span class="home-icons footer-icons" aria-hidden="true"><canvas width="16" height="16" data-icon="agent"></canvas><canvas width="16" height="16" data-icon="globe"></canvas><canvas width="16" height="16" data-icon="thought"></canvas></span><p>Francesco Braicovich</p><a href="#top">↑ Back to top</a></footer>
 <div id="load-status" role="status" class="load-status">Loading the puzzle…</div>
 </body></html>

@@ -151,7 +151,7 @@ function actionChain(data){
   $('chain-transform-rule').textContent=action.words[2];
   grid($('chain-next'),action.next);
   const selected=action.mask.flat().reduce((a,b)=>a+b,0);
-  $('chain-detail').textContent=`Action ${number(action.index+1)} of ${number(example.num_actions)}: colour rule ${action.parts[0]+1} of ${example.sizes[0]}, selection ${action.parts[1]+1} of ${example.sizes[1]}, transformation ${action.parts[2]+1} of ${example.sizes[2]}. ${selected} cells selected, ${action.changed} cells change.`;
+  $('chain-detail').textContent=`Action ${number(action.index+1)} of ${number(example.num_actions)}: colour selection ${action.parts[0]+1} of ${example.sizes[0]}, selection ${action.parts[1]+1} of ${example.sizes[1]}, transformation ${action.parts[2]+1} of ${example.sizes[2]}. ${selected} cells selected, ${action.changed} cells change.`;
  }
  select.addEventListener('change',render);render();
 }
@@ -353,7 +353,7 @@ function architecture(data){
 
   const supText=supervised?'All three supervision losses (yellow) are active: colour, mask, and exact next grid.':
    'Intermediate losses (L_colour, L_mask) are turned off (dashed grey); only L_grid trains the chain via soft-probability gradients.';
-  const repText=rep==='compositional'?'Action input combines three learned part vectors (23 colour rules, 5 selections, 18 transforms).':
+  const repText=rep==='compositional'?'Action input combines three learned part vectors (23 colour selections, 5 selections, 18 transforms).':
    'Action input looks up one holistic vector out of 2,070.';
   $('arch-foot').textContent=`Example: “${act.text}” on ARC task ${ex.task}. ${supText} ${repText}`;
  }

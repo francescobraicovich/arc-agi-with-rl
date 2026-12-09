@@ -3,23 +3,23 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0e0c0c">
-<title>The World Model — Solving ARC with Deep Reinforcement Learning</title>
-<meta name="description" content="Chapter 02 of Solving ARC with Deep Reinforcement Learning: a compositional world model for an ARC grid language.">
+<title>The World Model — Why We Didn’t Solve ARC with Deep Reinforcement Learning</title>
+<meta name="description" content="Chapter 02 of Why We Didn’t Solve ARC with Deep Reinforcement Learning: a compositional world model for an ARC grid language.">
 <link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="hodel.css?v=compact5">
+<link rel="stylesheet" href="hodel.css?v=compact6">
 <link rel="stylesheet" href="world_model.css?v=v13">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-<script type="module" src="world_model.js?v=v15"></script>
+<script type="module" src="world_model.js?v=v16"></script>
 </head>
 <body class="environment-chapter world-model-chapter">
 <a class="skip" href="#essay">Skip to the essay</a>
 <div class="reading-progress" aria-hidden="true"><i id="reading-progress"></i></div>
-<header class="site-header"><a class="chapter-home" href="index.html" aria-label="Back to the homepage"><canvas width="16" height="16" aria-hidden="true"></canvas><span class="chapter-brand"><b>Chapter 02</b> <i>|</i> The World Model</span></a><nav class="chapter-nav" aria-label="Series chapters"><a class="text-link" href="environment.html">01 / Environment</a><a class="text-link" href="dreamer.html">03 / Dreamer</a><a class="text-link" href="#references">Sources</a></nav></header>
+<header class="site-header"><a class="chapter-home" href="index.html" aria-label="Back to Home"><span class="chapter-home-icon"><canvas width="16" height="16" aria-hidden="true"></canvas><span class="chapter-home-label">← Home</span></span><span class="chapter-brand"><b>Chapter 02</b> <i>|</i> The World Model</span></a><nav class="chapter-nav" aria-label="Series chapters"><a class="text-link" href="environment.html">01 / Environment</a><a class="text-link" href="dreamer.html">03 / Dreamer</a></nav></header>
 <main id="top">
 
 <div class="hero">
-<div class="hero-bottom"><div class="hero-copy"><h1>The <span class="yellow">World Model</span></h1><p class="byline">Andrea Bonarrigo, Francesco Braicovich, Vittorio Garavelli, Lorenzo Giambra, Filippo Gombac <span>·</span> Hephaestus Applied AI</p><p class="byline-note">Authors in alphabetical order.</p><p class="small muted">Chapter 02 of <em>Solving ARC with Deep Reinforcement Learning</em>.</p></div><div class="hero-art wm-twin-wrap" id="hero-art" role="group" aria-label="True spinning pixel world compared against the world model's predicted world">
+<div class="hero-bottom"><div class="hero-copy"><h1>The <span class="yellow">World Model</span></h1><p class="byline">Andrea Bonarrigo, Francesco Braicovich, Vittorio Garavelli, Lorenzo Giambra, Filippo Gombac</p><p class="byline-note">Authors in alphabetical order.</p><p class="small muted">Chapter 02 of <em>Why We Didn’t Solve ARC with Deep Reinforcement Learning</em>.</p></div><div class="hero-art wm-twin-wrap" id="hero-art" role="group" aria-label="True spinning pixel world compared against the world model's predicted world">
  <div class="wm-twin">
   <div class="wm-globe-card">
    <div class="grid-label">TRUE WORLD · t</div>
@@ -42,6 +42,7 @@
  </div>
 </div></div>
 <nav class="chapter-strip" aria-label="Essay sections"><a href="#motivation">Motivation</a><a href="#approach">Our Approach</a><a href="#results">Results</a><a href="#search">Search</a></nav>
+<a class="scroll-cue" href="#essay" aria-label="Scroll down to read"><svg viewBox="0 0 24 14" width="24" height="14" aria-hidden="true"><path d="M2 2 L12 12 L22 2"/></svg></a>
 </div>
 <article id="essay">
 <section id="motivation" class="chapter">
@@ -53,7 +54,7 @@
 <div class="controls"><label>Action <select id="chain-action"></select></label></div>
 <div class="wm-chain">
  <div class="wm-step"><div class="grid-label">THE GRID</div><p class="wm-rule">ARC task ae4f1146, first input</p><div id="chain-input"></div></div>
- <div class="wm-step"><div class="grid-label">1 · COLOUR RULE</div><p class="wm-rule" id="chain-colour-rule"></p><div class="wm-swatch"><div class="cell" id="chain-colour-swatch"></div><span id="chain-colour-name"></span></div></div>
+ <div class="wm-step"><div class="grid-label">1 · COLOUR SELECTION</div><p class="wm-rule" id="chain-colour-rule"></p><div class="wm-swatch"><div class="cell" id="chain-colour-swatch"></div><span id="chain-colour-name"></span></div></div>
  <div class="wm-step"><div class="grid-label">2 · SELECTION</div><p class="wm-rule" id="chain-selection-rule"></p><div id="chain-mask"></div></div>
  <div class="wm-step"><div class="grid-label">3 · TRANSFORMATION</div><p class="wm-rule" id="chain-transform-rule"></p><div id="chain-next"></div></div>
 </div>
@@ -108,7 +109,7 @@
 <figure class="exhibit" id="learning-curves"><figcaption><span class="figure-id">05 /</span><strong>How fast each network learns</strong><span class="figure-caption">Exact next grid on real ARC grids against training steps seen, mean of two seeds. The grey line is the score of copying the input.</span></figcaption>
 <div id="curve-legend" class="wm-legend"></div><div id="curve-chart" class="plot"></div>
 <p id="curve-foot" class="exhibit-foot"></p></figure>
-<div class="prose"><p>Keeping 33% in mind as the copying baseline, we can look at the learning curves. After 50k steps, all networks appeared to be copying their inputs. After 200k, the compositional networks started improving their predictions, whilst the holistic ones were still stuck on copying.</p><p>Looking back, part of this difference came from how often each action embedding was trained. The holistic vector of an action was updated only on steps that used that exact action. The compositional vector for "paint them red" was updated on every step that used any of the 115 actions that painted red, whatever their colour rule and selection (and similarly, each colour vector was shared across 90 actions and each selection across 414). Since we hadn’t thought about this at the time, we did not change the learning rate accordingly. Hence the compositional vectors received far more gradient updates than the holistic ones, so part of this difference in speed may also have been a consequence of the update frequency.</p><p>With supervision, the gap closed as data grew. Across three validation sets and both seeds, the compositional lead was 31 to 35 points after 200 thousand steps, 3 to 6.5 points after a million, 0.8 to 3 after five million, 0.6 to 1.3 after twenty million, and zero at the end. Without supervision, the lead fell to between 2 and 6 points after a million steps, stayed there until late in training, and was still 0.4 to 1.1 points at the end.</p><h3>Long rollouts</h3><p>Now, another interesting metric to unravel is the deterioration of accuracy after many steps. A good world model must be used autoregressively to be valuable. Here are the curves.</p></div>
+<div class="prose"><p>Keeping 33% in mind as the copying baseline, we can look at the learning curves. After 50k steps, all networks appeared to be copying their inputs. After 200k, the compositional networks started improving their predictions, whilst the holistic ones were still stuck on copying.</p><p>Looking back, part of this difference came from how often each action embedding was trained. The holistic vector of an action was updated only on steps that used that exact action. The compositional vector for "paint them red" was updated on every step that used any of the 115 actions that painted red, whatever their colour selection and cell selection (and similarly, each colour vector was shared across 90 actions and each selection across 414). Since we hadn’t thought about this at the time, we did not change the learning rate accordingly. Hence the compositional vectors received far more gradient updates than the holistic ones, so part of this difference in speed may also have been a consequence of the update frequency.</p><p>With supervision, the gap closed as data grew. Across three validation sets and both seeds, the compositional lead was 31 to 35 points after 200 thousand steps, 3 to 6.5 points after a million, 0.8 to 3 after five million, 0.6 to 1.3 after twenty million, and zero at the end. Without supervision, the lead fell to between 2 and 6 points after a million steps, stayed there until late in training, and was still 0.4 to 1.1 points at the end.</p><h3>Long rollouts</h3><p>Now, another interesting metric to unravel is the deterioration of accuracy after many steps. A good world model must be used autoregressively to be valuable. Here are the curves.</p></div>
 <figure class="exhibit" id="rollouts"><figcaption><span class="figure-id">06 /</span><strong>Errors over 50 actions</strong><span class="figure-caption">Share of 50-action programs on random grids whose grid is still exactly right after each step, when the network's own prediction is fed back at every step. Mean of two seeds.</span></figcaption>
 <div id="rollout-legend" class="wm-legend"></div><div id="rollout-chart" class="plot"></div>
 <p id="rollout-foot" class="exhibit-foot"></p></figure>

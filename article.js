@@ -53,7 +53,7 @@ function actionExplorer(data){
   swatch.setAttribute('role','img');
   swatch.setAttribute('aria-label',`Selected colour: ${colourName}`);
   grid($('action-input'),input);$('action-colour-grid').replaceChildren(swatch);grid($('action-mask'),input,{mask:variant.mask});grid($('action-output'),variant.output);
-  $('action-description').textContent=`The colour rule picks ${colourName}. The white outlines show which cells the transformation acts on.${example.variants.length>1?` You can choose from ${example.variants.length} possible selections above.`:''}`;
+  $('action-description').textContent=`The colour selection picks ${colourName}. The white outlines show which cells the transformation acts on.${example.variants.length>1?` You can choose from ${example.variants.length} possible selections above.`:''}`;
  }
  for(const [id] of controls)$(id).addEventListener('change',()=>render());$('action-example').addEventListener('change',()=>render());$('action-candidate').addEventListener('change',()=>render(false));render();
 }

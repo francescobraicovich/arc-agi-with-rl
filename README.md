@@ -1,4 +1,4 @@
-# Solving ARC with Deep Reinforcement Learning
+# Why We Didn’t Solve ARC with Deep Reinforcement Learning
 
 Interactive three-chapter research writeup on building a symbolic RL environment, a compositional transformer world model, and a Dreamer-style agent for ARC-AGI.
 
